@@ -1,0 +1,2861 @@
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NeuroAdapt AI – Smart Attention Dashboard</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- OpenDyslexic Font -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/open-dyslexic@1.1.0/open-dyslexic.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@3.9.1/dist/chart.min.js"></script>
+    <style>
+        :root {
+            --primary-blue: #2563eb;
+            --secondary-blue: #1d4ed8;
+            --accent-orange: #f59e0b;
+            --bg-light: #f1f5f9;
+            --card-bg: #ffffff;
+            --text-main: #1e293b;
+            --text-secondary: #64748b;
+            --border-color: #e2e8f0;
+            --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.1);
+            --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+
+            /* Accessibility Defaults */
+            --dyn-font-size: 16px;
+            --dyn-letter-spacing: normal;
+            --dyn-line-height: 1.5;
+        }
+
+        body.dark-mode {
+            --bg-light: #121212;
+            --card-bg: #1e1e1e;
+            --text-main: #f1f5f9;
+            --text-secondary: #94a3b8;
+            --border-color: #334155;
+            --primary-blue: #60a5fa;
+            --secondary-blue: #3b82f6;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background-color: var(--bg-light);
+            color: var(--text-main);
+            font-family: 'Outfit', sans-serif;
+            padding: 0;
+            min-height: 100vh;
+            transition: background 0.3s, color 0.3s;
+            font-size: var(--dyn-font-size);
+            letter-spacing: var(--dyn-letter-spacing);
+            line-height: var(--dyn-line-height);
+        }
+
+        /* ── DYSLEXIA MODE OVERRIDES ── */
+        body.dyslexia-mode {
+            font-family: 'OpenDyslexic', sans-serif !important;
+            --bg-light: #fdfdfd;
+            background-color: var(--bg-light);
+            letter-spacing: 0.1em;
+            word-spacing: 0.25em;
+            line-height: 1.8;
+        }
+
+        body.dyslexia-mode .section-card,
+        body.dyslexia-mode .widget {
+            font-family: 'OpenDyslexic', sans-serif !important;
+            border-width: 2px;
+        }
+
+        body.dyslexia-mode .top-bar {
+            background-color: #0d9488; /* Teal for calm contrast */
+        }
+
+        /* ── READING RULER ── */
+        #readingRuler {
+            position: fixed;
+            height: 40px;
+            width: 100%;
+            background: rgba(255, 255, 0, 0.2);
+            border-top: 2px solid rgba(255, 255, 0, 0.5);
+            border-bottom: 2px solid rgba(255, 255, 0, 0.5);
+            pointer-events: none;
+            z-index: 9999;
+            display: none;
+            top: 50%;
+        }
+        body.dyslexia-mode #readingRuler {
+            display: block;
+        }
+
+        .layout-container {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 20px;
+            padding: 20px;
+            max-width: 1300px;
+            margin: 0 auto;
+            align-items: stretch;
+        }
+
+        /* Top Bar Styles */
+        .top-bar {
+            background-color: #194a8d; /* Mockup dark blue */
+            color: #ffffff;
+            padding: 12px 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .top-bar-title {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-weight: 600;
+            font-size: 1.05em;
+        }
+
+        .top-bar-icons {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+        }
+
+        .icon-btn {
+            background: rgba(255, 255, 255, 0.15);
+            border: none;
+            color: white;
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: background 0.2s;
+            font-size: 0.8em;
+        }
+
+        .icon-btn:hover {
+            background: rgba(255, 255, 255, 0.25);
+        }
+
+        .profile-pic {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            background: #cbd5e1;
+            overflow: hidden;
+            background-image: url('https://api.dicebear.com/7.x/avataaars/svg?seed=Felix');
+            background-size: cover;
+        }
+
+        /* Section Container */
+        .section-card {
+            background: var(--card-bg);
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
+            height: 450px; /* Reduced height to fit 4 cards in viewport */
+            display: flex;
+            flex-direction: column;
+            border: 1px solid #e2e8f0;
+        }
+
+        /* Interactive Options (Card 2) */
+        .interactive-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 16px;
+            margin-top: 10px;
+        }
+
+        .interactive-option {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 40px 10px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 15px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+        }
+
+        .interactive-option:hover {
+            transform: translateY(-5px) scale(1.02);
+            border-color: #6366f1;
+            box-shadow: 0 20px 25px -5px rgba(99, 102, 241, 0.1), 0 10px 10px -5px rgba(99, 102, 241, 0.04);
+            background: #fdfdfd;
+        }
+
+        .interactive-option:active {
+            transform: scale(0.98);
+        }
+
+        .interactive-option span {
+            font-size: 0.8em;
+            font-weight: 800;
+            color: #1e3a8a;
+            letter-spacing: 0.5px;
+        }
+
+        /* PDF Lab Card */
+        .pdf-lab-container {
+            grid-column: span 2; /* Spans full width below the 2x2 grid */
+            background: white;
+            border-radius: 16px;
+            padding: 24px;
+            border: 1px solid #e2e8f0;
+            margin-top: 10px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
+            height: auto !important; /* Allow PDF lab to grow with content */
+            min-height: 300px;
+        }
+
+        .upload-zone {
+            border: 2px dashed #cbd5e1;
+            border-radius: 12px;
+            padding: 40px;
+            text-align: center;
+            cursor: pointer;
+            transition: 0.2s;
+            background: #f8fafc;
+            margin-bottom: 20px;
+        }
+
+        .upload-zone:hover {
+            background: #eff6ff;
+            border-color: #6366f1;
+        }
+
+        .analysis-output {
+            display: none;
+            margin-top: 20px;
+            padding: 20px;
+            background: #f1f5f9;
+            border-radius: 12px;
+            border-left: 4px solid #6366f1;
+        }
+
+        .card-content {
+            padding: 24px;
+            flex-grow: 1;
+            background: #f4f7fa; /* Mockup shows very light grey/blue behind white widgets */
+        }
+
+        .card-title {
+            font-size: 1.1em;
+            font-weight: 700;
+            color: #194a8d; /* Mockup title color */
+            margin-bottom: 20px;
+        }
+
+        /* Widget Grid */
+        .widget-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+        }
+
+        .widget {
+            background: #ffffff; /* White widgets inside the light container */
+            border: 1px solid rgba(0,0,0,0.05);
+            box-shadow: 0 2px 8px rgba(0,0,0,0.02);
+            border-radius: 8px;
+            padding: 16px;
+        }
+
+        .widget-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+            color: #194a8d;
+            font-weight: 700;
+            font-size: 0.8em;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        /* Attention Bar Styling */
+        .attention-bar-container {
+            width: 100%;
+            height: 14px;
+            background: #e2e8f0;
+            border-radius: 7px;
+            overflow: hidden;
+            position: relative;
+            margin: 8px 0;
+        }
+
+        .attention-bar {
+            height: 100%;
+            width: 45%; /* Default Low for demo */
+            background: linear-gradient(to right, #f87171, #facc15, #4ade80);
+            transition: width 0.5s ease;
+        }
+
+        .attention-status {
+            text-align: center;
+            font-size: 0.75em;
+            color: #64748b;
+            font-weight: 600;
+        }
+
+        /* Attention Meter */
+        .attention-bar-container {
+            width: 100%;
+            height: 24px;
+            background: #e2e8f0;
+            border-radius: 12px;
+            overflow: hidden;
+            position: relative;
+            margin-bottom: 8px;
+        }
+
+        .attention-bar {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(to right, #ef4444, #f59e0b, #10b981);
+            transition: width 0.5s ease-out;
+        }
+
+        .attention-status {
+            text-align: center;
+            font-size: 0.8em;
+            color: var(--text-secondary);
+            font-weight: 500;
+        }
+
+        /* Mode Display */
+        .mode-display {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .mode-icon {
+            width: 48px;
+            height: 48px;
+            background: #dbeafe;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--primary-blue);
+            font-size: 1.5em;
+        }
+
+        /* Tags & Adjustments */
+        .tag-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-top: 8px;
+        }
+
+        .tag-pill {
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-size: 0.7em;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .tag-visual { background: #fee2e2; color: #b91c1c; }
+        .tag-interact { background: #dcfce7; color: #166534; }
+        .tag-memory { background: #f3e8ff; color: #7e22ce; }
+
+        .adjustment-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.8em;
+            color: #194a8d;
+            margin-top: 6px;
+            font-weight: 600;
+        }
+        .feature-detail {
+            margin-bottom: 8px;
+            padding-bottom: 8px;
+            border-bottom: 1px dashed rgba(0,0,0,0.1);
+        }
+        .feature-detail:last-child {
+            border-bottom: none;
+            margin-bottom: 0;
+            padding-bottom: 0;
+        }
+        .feature-title {
+            font-size: 0.85em;
+            font-weight: 700;
+            color: #194a8d;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .feature-desc {
+            font-size: 0.75em;
+            color: var(--text-secondary);
+            margin-left: 18px;
+            margin-top: 4px;
+            line-height: 1.4;
+        }
+
+        /* Interactive Grid */
+        .interactive-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 16px;
+            text-align: center;
+        }
+
+        #rewardPoints {
+            position: fixed;
+            top: 20px;
+            right: 150px;
+            z-index: 9999;
+            background: var(--accent-orange);
+            color: white;
+            padding: 8px 16px;
+            border-radius: 30px;
+            font-weight: 800;
+            font-size: 1em;
+            box-shadow: 0 4px 15px rgba(245, 158, 11, 0.4);
+            display: none;
+            align-items: center;
+            gap: 8px;
+            border: 2px solid rgba(255,255,255,0.2);
+            backdrop-filter: blur(5px);
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        #rewardPoints.pulse {
+            transform: scale(1.1);
+        }
+
+
+        /* Problem Area Integration */
+        .problem-layout {
+            display: flex;
+            gap: 20px;
+            height: 100%;
+        }
+
+        .problem-content {
+            flex: 1.2;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .teacher-col {
+            flex: 0.8;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-end;
+            position: relative;
+        }
+
+        /* Accessibility Panel */
+        .settings-panel {
+            background: #2d2d2d;
+            color: #ffffff;
+            padding: 24px;
+            border-radius: 12px;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .settings-title {
+            color: #60a5fa;
+            font-size: 1.8em;
+            font-weight: 700;
+            margin-bottom: 5px;
+            border-bottom: 2px solid #444;
+            padding-bottom: 10px;
+        }
+
+        .settings-group {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .settings-label {
+            font-weight: 600;
+            font-size: 1.1em;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .settings-subtext {
+            font-size: 0.85em;
+            color: #94a3b8;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            cursor: pointer;
+        }
+
+        .dark-mode-toggle {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-weight: 600;
+            font-size: 1.1em;
+            cursor: pointer;
+        }
+
+        .dark-mode-toggle input {
+            width: 20px;
+            height: 20px;
+        }
+        
+        .card-content-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            height: 100%;
+            gap: 20px;
+        }
+
+        .teacher-bubble {
+            background: white;
+            border-radius: 12px;
+            padding: 12px 16px;
+            margin-bottom: 12px;
+            box-shadow: var(--shadow-sm);
+            max-width: 70%;
+            font-size: 0.9em;
+            position: relative;
+        }
+
+        .solve-card {
+            background: white;
+            border-radius: 12px;
+            padding: 16px;
+            box-shadow: var(--shadow-sm);
+            margin-top: 16px;
+        }
+
+        .block-grid {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 24px;
+            perspective: 1000px;
+        }
+
+        .block-row {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 8px;
+        }
+
+        .block {
+            width: 35px;
+            height: 35px;
+            background: #6366f1;
+            position: relative;
+            transform-style: preserve-3d;
+            transform: rotateX(-20deg) rotateY(30deg);
+            box-shadow: -3px 3px 0 #4338ca, -6px 6px 8px rgba(0,0,0,0.1);
+            transition: all 0.3s ease;
+        }
+
+        .block::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(255, 255, 255, 0.3);
+            transform: translateY(-100%) rotateX(90deg);
+            transform-origin: bottom;
+        }
+
+        .block::after {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.2);
+            transform: translateX(100%) rotateY(90deg);
+            transform-origin: left;
+        }
+
+        .puzzle-options {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-top: 20px;
+        }
+
+        .puzzle-opt {
+            background: white;
+            border: 2px solid #e0e7ff;
+            padding: 12px;
+            border-radius: 12px;
+            font-weight: 700;
+            color: #1e40af;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-align: center;
+        }
+
+        .puzzle-opt:hover {
+            border-color: #6366f1;
+            background: #f5f7ff;
+            transform: translateY(-2px);
+        }
+
+        .puzzle-opt.correct {
+            background: #dcfce7;
+            border-color: #10b981;
+            color: #15803d;
+        }
+
+        .puzzle-opt.wrong {
+            background: #fee2e2;
+            border-color: #ef4444;
+            color: #b91c1c;
+            animation: shake 0.4s ease;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+
+        .puzzle-feedback {
+            margin-top: 15px;
+            padding: 12px;
+            border-radius: 8px;
+            font-size: 0.9em;
+            display: none;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .feedback-correct { background: #f0fdf4; border: 1px solid #10b981; color: #15803d; }
+        .feedback-wrong { background: #fff1f2; border: 1px solid #ef4444; color: #991b1b; }
+
+        /* Tags */
+        .tag {
+            padding: 4px 12px;
+            border-radius: 6px;
+            font-size: 0.75em;
+            font-weight: 600;
+        }
+
+        .tag-blue {
+            background: #dbeafe;
+            color: #1e40af;
+        }
+
+        .tag-green {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .tag-orange {
+            background: #ffedd5;
+            color: #9a3412;
+        }
+
+        /* Floating Video */
+        .webcam-container {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            width: 180px;
+            height: 135px;
+            background: #000;
+            border-radius: 12px;
+            overflow: hidden;
+            border: 3px solid var(--primary-blue);
+            box-shadow: var(--shadow-lg);
+            z-index: 1000;
+        }
+
+        #video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .chart-placeholder {
+            width: 100%;
+            height: 100px;
+            background: #f1f5f9;
+            border-radius: 8px;
+            display: flex;
+            align-items: flex-end;
+            padding: 8px;
+            gap: 4px;
+        }
+
+        .chart-bar {
+            flex: 1;
+            background: var(--primary-blue);
+            border-radius: 2px 2px 0 0;
+            min-height: 4px;
+        }
+
+        /* Profile Modal */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(15, 23, 42, 0.8);
+            backdrop-filter: blur(8px);
+            z-index: 2000;
+            display: none;
+            justify-content: center;
+            align-items: center;
+            padding: 24px;
+        }
+
+        .modal-container {
+            background: white;
+            width: 100%;
+            max-width: 1000px;
+            max-height: 90vh;
+            border-radius: 20px;
+            overflow-y: auto;
+            position: relative;
+            box-shadow: var(--shadow-lg);
+        }
+
+        .close-modal {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            font-size: 24px;
+            cursor: pointer;
+            color: var(--text-secondary);
+        }
+
+        .radar-chart-container {
+            width: 100%;
+            max-width: 300px;
+            margin: 0 auto;
+            position: relative;
+        }
+
+        .mastery-radar {
+            width: 100%;
+            height: auto;
+        }
+
+        .achievement-badge {
+            background: #f1f5f9;
+            border-radius: 12px;
+            padding: 16px;
+            text-align: center;
+            transition: transform 0.2s;
+        }
+
+        .achievement-badge:hover {
+            transform: scale(1.05);
+            background: #e2e8f0;
+        }
+
+        .recommendation-card {
+            background: #eff6ff;
+            border-left: 4px solid var(--primary-blue);
+            padding: 12px;
+            border-radius: 0 8px 8px 0;
+            margin-bottom: 12px;
+        }
+
+        .search-area {
+            position: relative;
+            margin-bottom: 24px;
+        }
+
+        .search-input {
+            width: 100%;
+            padding: 12px 20px 12px 48px;
+            border-radius: 50px;
+            border: 1px solid var(--border-color);
+            background: white;
+            font-family: inherit;
+            font-size: 0.9em;
+            outline: none;
+            transition: box-shadow 0.2s;
+        }
+
+        .search-input:focus {
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.2);
+            border-color: var(--primary-blue);
+        }
+
+        .search-icon {
+            position: absolute;
+            left: 18px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-secondary);
+        }
+
+        /* Game Modal */
+        .game-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(15, 23, 42, 0.9);
+            backdrop-filter: blur(8px);
+            z-index: 3000;
+            display: none;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+            color: white;
+        }
+
+        .game-container {
+            background: white;
+            color: var(--text-main);
+            padding: 30px;
+            border-radius: 20px;
+            text-align: center;
+            max-width: 650px;
+            width: 95%;
+            position: relative;
+        }
+
+        .game-selection-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 16px;
+            margin-top: 20px;
+        }
+
+        .game-option-card {
+            background: #f8fafc;
+            border: 2px solid var(--border-color);
+            border-radius: 12px;
+            padding: 16px;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .game-option-card:hover {
+            border-color: var(--primary-blue);
+            transform: translateY(-4px);
+            background: #eff6ff;
+            box-shadow: var(--shadow-md);
+        }
+
+        .game-option-icon {
+            font-size: 2.5em;
+        }
+
+        .game-option-name {
+            font-weight: 700;
+            font-size: 0.9em;
+            color: var(--secondary-blue);
+        }
+
+        .game-active-area {
+            display: none;
+            margin-top: 20px;
+            min-height: 300px;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* Reaction Game */
+        .reaction-target {
+            width: 60px;
+            height: 60px;
+            background: var(--accent-orange);
+            border-radius: 50%;
+            position: absolute;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            box-shadow: 0 0 15px rgba(245, 158, 11, 0.4);
+            transition: transform 0.1s;
+        }
+
+        .reaction-target:active {
+            transform: scale(0.9);
+        }
+
+        /* Breathing Exercise */
+        .breath-circle-container {
+            width: 200px;
+            height: 200px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+
+        .breath-circle {
+            width: 100px;
+            height: 100px;
+            background: rgba(37, 99, 235, 0.1);
+            border: 4px solid var(--primary-blue);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            color: var(--primary-blue);
+            transition: all 4s ease-in-out;
+        }
+
+        .breath-circle.inhale {
+            width: 180px;
+            height: 180px;
+            background: rgba(37, 99, 235, 0.3);
+        }
+
+        /* Scramble / Math */
+        .game-input {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid var(--border-color);
+            border-radius: 8px;
+            font-size: 1.2em;
+            text-align: center;
+            margin-bottom: 12px;
+            outline: none;
+        }
+
+        .game-input:focus {
+            border-color: var(--primary-blue);
+        }
+
+        /* Permission Overlay */
+        .permission-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, var(--primary-blue), var(--secondary-blue));
+            z-index: 5000;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: white;
+            text-align: center;
+            padding: 24px;
+        }
+
+        .permission-card {
+            background: white;
+            color: var(--text-main);
+            padding: 40px;
+            border-radius: 20px;
+            max-width: 500px;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.2);
+        }
+
+        .enable-btn {
+            background: var(--primary-blue);
+            color: white;
+            border: none;
+            padding: 16px 32px;
+            font-size: 1.1em;
+            font-weight: 700;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: transform 0.2s, background 0.2s;
+            margin-top: 24px;
+        }
+
+        .enable-btn:hover {
+            background: var(--secondary-blue);
+            transform: scale(1.05);
+        }
+
+        .timer-display {
+            font-size: 2em;
+            font-weight: 700;
+            color: var(--primary-blue);
+            margin-bottom: 20px;
+        }
+
+        .memory-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .memory-card {
+            background: var(--primary-blue);
+            height: 80px;
+            border-radius: 10px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 2em;
+            cursor: pointer;
+            color: transparent;
+            transition: transform 0.3s;
+            user-select: none;
+        }
+
+        .memory-card.flipped {
+            background: white;
+            border: 2px solid var(--primary-blue);
+            color: var(--text-main);
+            transform: rotateY(180deg);
+        }
+
+        .memory-card.matched {
+            background: #10b981;
+            border-color: #10b981;
+            color: white;
+            cursor: default;
+        }
+
+        /* Adjustments for the dashboard layout */
+        .dashboard-header-main {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 24px;
+        }
+
+        #3dCanvas {
+            width: 100%;
+            height: 300px;
+            background: #f8fafc;
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+            margin-bottom: 16px;
+        }
+
+        .ai-tutor-lab {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        .input-group {
+            margin-bottom: 16px;
+        }
+
+        .input-group label {
+            display: block;
+            font-size: 0.85em;
+            font-weight: 600;
+            color: var(--text-secondary);
+            margin-bottom: 6px;
+        }
+
+        .tutor-input {
+            width: 100%;
+            padding: 10px 14px;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+            font-family: inherit;
+            font-size: 0.9em;
+            outline: none;
+        }
+
+        .tutor-input:focus {
+            border-color: var(--primary-blue);
+            box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.1);
+        }
+
+        .action-btns {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .btn-primary {
+            background: var(--primary-blue);
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            font-size: 0.85em;
+        }
+
+        .btn-outline {
+            background: white;
+            color: var(--primary-blue);
+            border: 1px solid var(--primary-blue);
+            padding: 8px 16px;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            font-size: 0.85em;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 300px;
+            width: 100%;
+        }
+    
+    @keyframes popIn {
+        0%   { transform: scale(0.7); opacity: 0; }
+        70%  { transform: scale(1.05); }
+        100% { transform: scale(1);   opacity: 1; }
+    }
+</style>
+</head>
+
+<body>
+
+    <div id="readingRuler"></div>
+
+    <div id="permissionOverlay" class="permission-overlay">
+        <div class="permission-card">
+            <div style="font-size: 4em; margin-bottom: 20px;">🛡️</div>
+            <h2 style="margin-bottom: 16px;">Enable Learning System</h2>
+            <p style="color: var(--text-secondary); margin-bottom: 8px;">To provide personalized attention monitoring and brain breaks, we need your permission to access:</p>
+            <ul style="text-align: left; display: inline-block; margin: 16px 0; color: var(--text-secondary); font-size: 0.9em; list-style-position: inside;">
+                <li>📸 <b>Webcam</b>: To detect focus and fatigue</li>
+                <li>🔊 <b>Audio</b>: To provide focus alerts</li>
+            </ul>
+            <p style="font-size: 0.8em; color: var(--text-secondary);">Click below to grant access and start your session.</p>
+            <button class="enable-btn" onclick="initializeSystem()">Enable Learning System</button>
+        </div>
+    </div>
+
+    <div id="rewardPoints">🏆 <span id="pointsValue">0</span> PTS</div>
+
+    <div class="layout-container">
+        <!-- Dashboard Card -->
+        <div class="section-card">
+            <div class="top-bar">
+                <div style="display: flex; align-items: center; gap: 12px;">
+                    <a href="/" style="text-decoration: none; color: white; display: flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 50%; background: rgba(255,255,255,0.2); font-size: 1.2em; transition: background 0.2s;" onmouseover="this.style.background='rgba(255,255,255,0.3)'" onmouseout="this.style.background='rgba(255,255,255,0.2)'" title="Back to Profile Selection">⬅</a>
+                    <div class="top-bar-title">🧠 Welcome back, Alex!</div>
+                </div>
+                <div class="top-bar-icons">
+                    <button class="icon-btn" onclick="toggleSettings()">⚙️</button>
+                    <button class="icon-btn" onclick="toggleModal('expandModal')">↗</button>
+                    <button class="icon-btn">🔍</button>
+                    <div class="profile-pic" onclick="toggleModal('profileModal')" style="cursor:pointer; width:24px; height:24px;"></div>
+                </div>
+            </div>
+            <div class="card-content">
+                <div class="card-title">Your Learning Dashboard</div>
+                <div class="widget-grid">
+                    <!-- [1] Attention Level -->
+                    <div class="widget">
+                        <div class="widget-header"><span>Attention Level</span> ℹ️</div>
+                        <div class="attention-bar-container">
+                            <div class="attention-bar" id="attentionBar"></div>
+                        </div>
+                        <div class="attention-status" id="attentionLabel">Low Needs Focus</div>
+                    </div>
+                    <!-- [2] Current Mode -->
+                    <div class="widget">
+                        <div class="widget-header"><span>Current Mode</span></div>
+                        <div class="mode-display">
+                            <div class="mode-icon">📺</div>
+                            <div>
+                                <div style="font-weight:700; font-size:0.85em; color:#194a8d;">Visual Lesson</div>
+                                <div style="font-size:0.75em; color:#64748b;">Adjusting to Your Style</div>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- [3] Adaptations -->
+                    <div class="widget">
+                        <div class="widget-header"><span>Adaptations</span></div>
+                        <div id="adaptationList">
+                            <div class="adjustment-item"><span style="color:#10b981;">✓</span> ADHD Support</div>
+                            <div class="adjustment-item"><span style="color:#10b981;">✓</span> Dyslexia Friendly</div>
+                        </div>
+                    </div>
+                    <!-- [4] Interactive Actions (New from Photo) -->
+                    <div class="widget">
+                        <div class="widget-header"><span>Interactive Actions</span></div>
+                        <div style="display: flex; flex-direction: column; gap: 8px; margin-top: 4px;">
+                            <button id="focusToggle" onclick="toggleFocusMode()" style="background: #2563eb; color: white; border: none; padding: 10px; border-radius: 4px; font-weight: 700; font-size: 0.8em; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px;">
+                                ✨ Enable Focus Mode
+                            </button>
+                            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+                                <button onclick="startFocusTimer(2)" style="background: #ffffff; color: #1e3a8a; border: 1px solid #e2e8f0; padding: 8px; border-radius: 4px; font-weight: 700; font-size: 0.75em; cursor: pointer;">⏱️ 2m Burst</button>
+                                <button onclick="startFocusTimer(5)" style="background: #ffffff; color: #1e3a8a; border: 1px solid #e2e8f0; padding: 8px; border-radius: 4px; font-weight: 700; font-size: 0.75em; cursor: pointer;">⏳ 5m Focus</button>
+                            </div>
+                            <button onclick="window.location.href='/chatbot'" style="background: #10b981; color: white; border: none; padding: 10px; border-radius: 4px; font-weight: 700; font-size: 0.8em; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px;">
+                                🤖 Ask NeuroBot AI Chat
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Adapting Lesson Card -->
+        <div class="section-card">
+            <div class="top-bar">
+                <div class="top-bar-title">🧠 Adapting Lesson for You</div>
+                <div class="top-bar-icons">
+                    <button class="icon-btn">↗</button>
+                    <button class="icon-btn">☰</button>
+                </div>
+            </div>
+            <div class="card-content">
+                <div style="text-align:center; margin-bottom:24px;">
+                    <span style="color:var(--text-secondary); font-size:0.9em;">Switching to: </span>
+                    <span
+                        style="color:var(--secondary-blue); font-weight:700; border-bottom:2px solid var(--secondary-blue);">Interactive
+                        Mode</span>
+                </div>
+                <div class="interactive-grid">
+                    <div class="interactive-option" onclick="startFocusTimer(2)">
+                        <span style="font-size: 1.8em; margin-bottom: 5px;">⏱️</span>
+                        <span style="font-size: 0.8em; font-weight: 700; color: #1e3a8a;">2m Burst</span>
+                    </div>
+                    <div class="interactive-option" onclick="startFocusTimer(5)">
+                        <span style="font-size: 1.8em; margin-bottom: 5px;">⏳</span>
+                        <span style="font-size: 0.8em; font-weight: 700; color: #1e3a8a;">5m Deep Focus</span>
+                    </div>
+                    <div class="interactive-option" onclick="triggerGameBreak()">
+                        <span style="font-size: 1.8em; margin-bottom: 5px;">🎮</span>
+                        <span style="font-size: 0.8em; font-weight: 700; color: #1e3a8a;">Quiz Break</span>
+                    </div>
+                </div>
+                <div
+                    style="margin-top:30px; text-align:center; color:var(--text-secondary); font-size:0.8em; border-top:1px solid var(--border-color); padding-top:12px;">
+                    Optimizing to match your learning style.
+                </div>
+            </div>
+        </div>
+
+        <!-- Interaction Area -->
+        <div class="section-card" id="aiTutorLab">
+            <div class="top-bar">
+                <div style="display: flex; align-items: center; gap: 12px;">
+                    <button onclick="window.scrollTo({top: 0, behavior: 'smooth'})" style="background: rgba(255,255,255,0.2); border: none; color: white; width: 32px; height: 32px; border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 1.1em; transition: 0.2s;" onmouseover="this.style.background='rgba(255,255,255,0.3)'" onmouseout="this.style.background='rgba(255,255,255,0.2)'" title="Back to Dashboard Top">⬅</button>
+                    <div class="top-bar-title">🧠 Hi Alex, let's solve this problem together!</div>
+                </div>
+                <div class="top-bar-icons">
+                    <button class="icon-btn">↗</button>
+                    <button class="icon-btn">🔍</button>
+                    <div class="profile-pic" style="background-image: url('https://api.dicebear.com/7.x/avataaars/svg?seed=Annie&backgroundColor=b6e3f4'); width:24px; height:24px;"></div>
+                </div>
+            </div>
+            <div class="card-content">
+                <div class="problem-layout">
+                    <div class="problem-content">
+                        <div class="teacher-bubble">Let's work on this math problem in a fun way!</div>
+                        <div class="teacher-bubble">Here's a 3D puzzle to help you out!</div>
+                        
+                        <div class="problem-area">
+                            <div class="solve-card" id="puzzleContainer">
+                                <div id="puzzlePrompt" style="font-weight:700; margin-bottom:12px;">Solve: 3 x 5 = ?</div>
+                                <div id="puzzleVisual" style="display:flex; align-items:center; justify-content:center; gap:25px; margin:25px 0;">
+                                    <div style="display:flex; gap:4px;">
+                                        <div class="block"></div>
+                                        <div class="block"></div>
+                                        <div class="block"></div>
+                                    </div>
+                                    <span style="font-weight:bold; font-size:1.2em;">×</span>
+                                    <div style="display:flex; gap:4px;">
+                                        <div class="block" style="background:#f87171"></div>
+                                        <div class="block" style="background:#f87171"></div>
+                                        <div class="block" style="background:#f87171"></div>
+                                        <div class="block" style="background:#f87171"></div>
+                                        <div class="block" style="background:#f87171"></div>
+                                    </div>
+                                </div>
+        
+                                <div class="puzzle-options" id="puzzleOptions">
+                                    <button class="puzzle-opt" onclick="handlePuzzleClick(8, this)">8</button>
+                                    <button class="puzzle-opt" onclick="handlePuzzleClick(15, this)">15</button>
+                                    <button class="puzzle-opt" onclick="handlePuzzleClick(12, this)">12</button>
+                                    <button class="puzzle-opt" onclick="handlePuzzleClick(20, this)">20</button>
+                                </div>
+        
+                                <div style="margin-top: 20px; border-top: 1px solid #eef2ff; padding-top: 15px;">
+                                    <div style="font-size: 0.8em; color: #64748b; font-weight: 600; margin-bottom: 8px;">OR TYPE YOUR ANSWER:</div>
+                                    <div style="display: flex; gap: 8px;">
+                                        <input type="number" id="mathAnswerInput" placeholder="?" 
+                                            style="flex-grow: 1; padding: 10px; border: 2px solid #e0e7ff; border-radius: 8px; font-size: 1em; outline: none; transition: 0.2s;"
+                                            onfocus="this.style.borderColor='#6366f1'">
+                                        <button onclick="checkMathAnswer()" style="background: #6366f1; color: white; border: none; padding: 0 20px; border-radius: 8px; font-weight: 700; cursor: pointer;">Submit</button>
+                                    </div>
+                                </div>
+        
+                                <div id="puzzleFeedback" class="puzzle-feedback"></div>
+                            </div>
+        
+                            <div style="margin-top: 15px; display: flex; gap: 10px;">
+                                <button id="nextPuzzleBtn" style="display:none; background: #6366f1; color:white; border:none; padding:10px 20px; border-radius:8px; font-weight:600; cursor:pointer;" onclick="loadNextPuzzle()">Next Puzzle ➡️</button>
+                                <button style="background: #10b981; color:white; border:none; padding:10px; flex-grow:1; border-radius:8px; font-weight:600; cursor:pointer;" onclick="startTutorHelp()">🎓 Step-by-Step Help</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="teacher-col">
+                        <img src="https://api.dicebear.com/7.x/avataaars/svg?seed=Annie&backgroundColor=b6e3f4"
+                             style="width: 130%; position: relative; bottom: -20px; right: -20px;" alt="Teacher">
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Brain Profile Card -->
+        <div class="section-card">
+            <div class="top-bar">
+                <div class="top-bar-title">🧠 Your Learning Brain Profile</div>
+                <div class="top-bar-icons">
+                    <button class="icon-btn">↗</button>
+                    <button class="icon-btn">☰</button>
+                </div>
+            </div>
+            <div class="card-content">
+                <div class="card-title">Personalized Insights <span style="font-weight:normal; color:#cbd5e1; font-size:0.8em; margin-left:8px;">——————</span></div>
+                <div style="display:grid; grid-template-columns: 1.5fr 1fr; gap:16px;">
+                    <div class="widget">
+                        <div class="widget-header"><span>Attention Trends</span></div>
+                        <div style="font-size:0.7em; color:#64748b; margin-bottom:8px;">Focus Patterns Last 2 Weeks</div>
+                        <div class="chart-placeholder" id="chartArea" style="height:120px; background:white; border:1px solid #f1f5f9; display:flex; align-items:flex-end; justify-content:space-around; padding:10px;">
+                            <div style="width:6px; height:30%; background:#2563eb; border-radius:2px;"></div>
+                            <div style="width:6px; height:45%; background:#2563eb; border-radius:2px;"></div>
+                            <div style="width:6px; height:60%; background:#2563eb; border-radius:2px;"></div>
+                            <div style="width:6px; height:80%; background:#2563eb; border-radius:2px;"></div>
+                            <div style="width:6px; height:50%; background:#2563eb; border-radius:2px;"></div>
+                            <div style="width:6px; height:90%; background:#2563eb; border-radius:2px;"></div>
+                            <div style="width:6px; height:35%; background:#2563eb; border-radius:2px;"></div>
+                            <div style="width:6px; height:75%; background:#2563eb; border-radius:2px;"></div>
+                            <div style="width:6px; height:40%; background:#2563eb; border-radius:2px;"></div>
+                            <div style="width:6px; height:65%; background:#2563eb; border-radius:2px;"></div>
+                            <div style="width:6px; height:55%; background:#2563eb; border-radius:2px;"></div>
+                            <div style="width:6px; height:85%; background:#2563eb; border-radius:2px;"></div>
+                            <div style="width:6px; height:20%; background:#2563eb; border-radius:2px;"></div>
+                            <div style="width:6px; height:50%; background:#2563eb; border-radius:2px;"></div>
+                            <div style="width:6px; height:70%; background:#2563eb; border-radius:2px;"></div>
+                        </div>
+                        <div style="display:flex; justify-content:center; gap:12px; margin-top:10px; font-size:0.65em; font-weight:600;">
+                            <span style="display:flex; align-items:center; gap:4px;"><span style="width:8px; height:8px; background:#4ade80; border-radius:2px;"></span> Low</span>
+                            <span style="display:flex; align-items:center; gap:4px;"><span style="width:8px; height:8px; background:#fbbf24; border-radius:2px;"></span> Balanced</span>
+                            <span style="display:flex; align-items:center; gap:4px;"><span style="width:8px; height:8px; background:#f87171; border-radius:2px;"></span> High</span>
+                        </div>
+                    </div>
+                    <div>
+                        <div class="widget" style="margin-bottom:12px;">
+                            <div class="widget-header"><span>Preferred Styles</span></div>
+                            <div class="tag-row">
+                                <span class="tag-pill" style="background:#1e40af; color:white;">✓ Visual</span>
+                                <span class="tag-pill" style="background:#15803d; color:white;">⚡ Interactive</span>
+                                <span class="tag-pill" style="background:#0f172a; color:white;">🎮 Gamified</span>
+                            </div>
+                        </div>
+                        <div class="widget">
+                            <div class="widget-header"><span>NeuroAdapt Adjustments</span></div>
+                            <div class="adjustment-item"><span style="color:#10b981;">✓</span> ADHD Support Enabled</div>
+                            <div class="adjustment-item"><span style="color:#10b981;">✓</span> Dyslexia-Friendly Text</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="log-container" id="log" style="display:none;"></div>
+            </div>
+        </div>
+
+        <!-- Smart Study Lab (PDF Analysis) - Added in empty space -->
+        <div class="pdf-lab-container section-card">
+            <div class="top-bar" style="background: linear-gradient(135deg, #6366f1, #4f46e5);">
+                <div class="top-bar-title">📑 Smart Study Lab (AI PDF Analysis)</div>
+                <div class="top-bar-icons">
+                    <button class="icon-btn">↗</button>
+                    <button class="icon-btn">⚙️</button>
+                </div>
+            </div>
+            <div class="card-content">
+                <div class="card-title">Upload Lecture Notes or PDFs <span style="font-weight:normal; color:#cbd5e1; font-size:0.8em; margin-left:8px;">——————</span></div>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 24px;">
+                    <div>
+                        <div class="upload-zone" id="dropZone" onclick="document.getElementById('pdfInput').click()">
+                            <div style="font-size: 3em; margin-bottom: 10px;">📤</div>
+                            <div style="font-weight: 700; color: #1e3a8a;">Drop your PDF here</div>
+                            <div style="font-size: 0.8em; color: #64748b;">or click to browse files</div>
+                            <input type="file" id="pdfInput" hidden accept=".pdf">
+                        </div>
+                        <div id="uploadStatus" style="font-size: 0.85em; color: #64748b; text-align: center;"></div>
+                    </div>
+                    <div id="analysisOutput" class="analysis-output" style="display: block; margin-top: 0; min-height: 180px; overflow-y: auto;">
+                        <div style="font-weight: 700; color: #1e3a8a; margin-bottom: 12px; display: flex; align-items: center; gap: 8px;">
+                            <span>✨ AI Generated Insights</span>
+                        </div>
+                        <div id="insightContent" style="font-size: 0.85em; line-height: 1.6; color: #334155;">
+                            Waiting for upload... Our AI will simplify your PDF into summaries, key concepts, and practical study tips.
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Accessibility Settings Modal -->
+    <div id="settingsOverlay" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); z-index:10000; align-items:center; justify-content:center;">
+        <div class="settings-panel" style="max-width:400px; height:auto; position:relative; background:#2d2d2d; font-family:'Outfit', sans-serif;">
+            <button onclick="toggleSettings()" style="position:absolute; right:20px; top:20px; background:none; border:none; color:white; font-size:1.5em; cursor:pointer;">✕</button>
+            <div class="settings-title">Accessibility Settings</div>
+            
+            <div class="settings-group" style="margin-top:10px;">
+                <div class="settings-label">
+                    <span>Font Size</span>
+                    <span id="fontSizeVal">23px</span>
+                </div>
+                <input type="range" id="fontSizeSlider" min="12" max="32" value="23" oninput="updateAccessibility()">
+                <div class="settings-subtext">Make text larger or smaller for comfortable reading</div>
+            </div>
+
+            <div class="settings-group">
+                <div class="settings-label">
+                    <span>Letter Spacing</span>
+                    <span id="letterSpacingVal">0.05em</span>
+                </div>
+                <input type="range" id="letterSpacingSlider" min="0" max="20" value="5" step="1" oninput="updateAccessibility()">
+                <div class="settings-subtext">Increase space between letters to reduce visual crowding</div>
+            </div>
+
+            <div class="settings-group">
+                <div class="settings-label">
+                    <span>Line Height</span>
+                    <span id="lineHeightVal">1.2</span>
+                </div>
+                <input type="range" id="lineHeightSlider" min="10" max="30" value="12" step="1" oninput="updateAccessibility()">
+                <div class="settings-subtext">Increase space between lines for easier tracking</div>
+            </div>
+
+            <div class="dark-mode-toggle" onclick="toggleDarkMode()" style="margin-top:10px; display:flex; align-items:center; gap:12px; color:white; cursor:pointer;">
+                <input type="checkbox" id="darkModeCheck" style="width:20px; height:20px; cursor:pointer;">
+                <span>Dark Mode</span>
+            </div>
+            <div class="settings-subtext">Use dark background with light text</div>
+        </div>
+    </div>
+
+    <!-- Floating Webcam -->
+    <div class="webcam-container"><video id="video" autoplay playsinline></video></div>
+
+    <!-- Break Reminder Modal -->
+    <div id="breakModal" class="modal-overlay" style="display: none; background: rgba(0,0,0,0.8); z-index: 9999;">
+        <div class="modal-container" style="max-width: 400px; text-align: center; padding: 40px;">
+            <div style="font-size: 4em; margin-bottom: 20px;">🧘</div>
+            <h2 style="color: #194a8d; margin-bottom: 12px;">Time for a Quick Break?</h2>
+            <p style="color: var(--text-secondary); margin-bottom: 24px;">AI detected your focus is dipping. A 1-minute breather will help you recharge!</p>
+            <div style="display: flex; flex-direction: column; gap: 12px;">
+                <button class="select-btn" onclick="closeBreakModal(); triggerGameBreak();">🎮 Play Mini-Game</button>
+                <button style="background: none; border: 1px solid #cbd5e1; padding: 12px; border-radius: 8px; cursor: pointer;" onclick="closeBreakModal()">I'm Still Focused</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Reward Completion Modal -->
+    <div id="rewardModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.75); z-index:99999; align-items:center; justify-content:center; flex-direction:column;">
+        <div style="background:white; border-radius:24px; padding:40px 48px; text-align:center; max-width:380px; box-shadow:0 20px 60px rgba(0,0,0,0.3); animation: popIn 0.4s ease;">
+            <div style="font-size:4em; margin-bottom:8px;" id="rewardEmoji">🏆</div>
+            <h2 style="font-size:1.8em; color:#4f46e5; margin-bottom:8px;" id="rewardTitle">Session Complete!</h2>
+            <p style="color:#6b7280; margin-bottom:20px;" id="rewardMsg">Amazing focus! You earned your reward.</p>
+            <div style="background:#fef3c7; border-radius:12px; padding:16px; margin-bottom:24px;">
+                <div style="font-size:2.5em; font-weight:800; color:#92400e;" id="rewardPtsDisplay">+50</div>
+                <div style="font-size:0.85em; color:#92400e; font-weight:600;">points earned! 🎉</div>
+            </div>
+            <button onclick="closeRewardModal()" style="background:#4f46e5; color:white; border:none; padding:14px 32px; border-radius:30px; font-size:1em; font-weight:700; cursor:pointer; width:100%;">🚀 Keep Going!</button>
+        </div>
+    </div>
+
+    <!-- [NEW] Focus Timer Overlay -->
+    <div id="focusTimerOverlay" style="display:none; position:fixed; inset:0; background:rgba(15, 23, 42, 0.9); z-index:99999; align-items:center; justify-content:center; flex-direction:column; backdrop-filter: blur(8px);">
+        <div style="text-align:center; color:white;">
+            <div id="timerModeIcon" style="font-size:5em; margin-bottom:20px;">⏱️</div>
+            <h2 id="timerModeTitle" style="font-size:2.5em; margin-bottom:10px; font-weight:800;">2m Focus Burst</h2>
+            <div id="activeCountdown" style="font-size:6em; font-weight:900; font-variant-numeric: tabular-nums; margin-bottom:40px; text-shadow: 0 0 30px rgba(99, 102, 241, 0.5);">02:00</div>
+            
+            <div style="display:flex; gap:20px; justify-content:center;">
+                <button onclick="stopFocusTimer()" style="background:rgba(255,255,255,0.1); color:white; border:2px solid rgba(255,255,255,0.2); padding:16px 40px; border-radius:50px; font-size:1.1em; font-weight:700; cursor:pointer; transition:0.3s;" onmouseover="this.style.background='rgba(239, 68, 68, 0.2)'; this.style.borderColor='#ef4444'" onmouseout="this.style.background='rgba(255,255,255,0.1)'; this.style.borderColor='rgba(255,255,255,0.2)'">
+                    🛑 Stop Session
+                </button>
+            </div>
+            <p style="margin-top:30px; color:#cbd5e1; font-weight:500;">Stay on this page to earn your reward points! 🧠✨</p>
+        </div>
+    </div>
+
+    <!-- Profile Modal -->
+    <div id="profileModal" class="modal-overlay" onclick="if(event.target == this) toggleModal('profileModal')">
+        <div class="modal-container">
+            <span class="close-modal" onclick="toggleModal('profileModal')">&times;</span>
+                <div style="display: flex; gap: 32px; align-items: flex-start; margin-bottom: 40px;">
+                    <div style="width: 120px; height: 120px; border-radius: 50%; background: #e2e8f0; background-image: url('https://api.dicebear.com/7.x/avataaars/svg?seed=Felix&mouth=smile&eyes=happy'); background-size: cover; border: 4px solid white; box-shadow: 0 4px 12px rgba(0,0,0,0.1);"></div>
+                    <div>
+                        <h2 style="font-size: 2.5em; margin-bottom: 8px; color: #194a8d; font-weight: 800;">Alex Johnson</h2>
+                        <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                            <span style="background: #e0e7ff; color: #4338ca; padding: 6px 14px; border-radius: 20px; font-size: 0.8em; font-weight: 700;">Grade 10</span>
+                            <span style="background: #dcfce7; color: #15803d; padding: 6px 14px; border-radius: 20px; font-size: 0.8em; font-weight: 700;">Top 5% Focus</span>
+                            <span style="background: #ffedd5; color: #9a3412; padding: 6px 14px; border-radius: 20px; font-size: 0.8em; font-weight: 700;">Visual Learner</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 30px; margin-bottom: 30px;">
+                    <!-- Mastery Radar -->
+                    <div class="widget" style="padding: 20px;">
+                        <h3 class="card-title" style="margin-bottom: 15px; font-size: 1em;">Skill Mastery radar</h3>
+                        <div style="height: 180px; width: 100%; display: flex; align-items: center; justify-content: center;">
+                            <svg viewBox="0 0 100 110" style="width: 100%; height: 100%;">
+                                <polygon points="50,10 90,35 90,85 50,110 10,85 10,35" fill="none" stroke="#e2e8f0" stroke-width="0.5" />
+                                <polygon points="50,30 70,45 70,75 50,90 30,75 30,45" fill="none" stroke="#e2e8f0" stroke-width="0.5" />
+                                <polygon points="50,25 85,50 80,85 50,100 20,80 15,40" fill="rgba(79, 70, 229, 0.3)" stroke="#4f46e5" stroke-width="1.5" />
+                                <text x="50" y="5" font-size="6" text-anchor="middle" fill="#64748b" font-weight="700">Logic</text>
+                                <text x="92" y="35" font-size="6" fill="#64748b" font-weight="700">Focus</text>
+                                <text x="92" y="85" font-size="6" fill="#64748b" font-weight="700">Speed</text>
+                                <text x="50" y="118" font-size="6" text-anchor="middle" fill="#64748b" font-weight="700">Creativity</text>
+                                <text x="8" y="85" font-size="6" text-anchor="end" fill="#64748b" font-weight="700">Recall</text>
+                                <text x="8" y="35" font-size="6" text-anchor="end" fill="#64748b" font-weight="700">Agility</text>
+                            </svg>
+                        </div>
+                    </div>
+
+                    <!-- Achievements -->
+                    <div>
+                        <h3 class="card-title" style="margin-bottom: 15px; font-size: 1em;">Recent Achievements</h3>
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+                            <div style="background: #f8fafc; border-radius: 16px; padding: 15px; text-align: center; border: 1px solid #f1f5f9;">
+                                <div style="font-size: 2em; margin-bottom: 5px;">🔥</div>
+                                <div style="font-weight: 800; font-size: 0.75em; color: #334155;">7 Day Streak</div>
+                            </div>
+                            <div style="background: #f8fafc; border-radius: 16px; padding: 15px; text-align: center; border: 1px solid #f1f5f9;">
+                                <div style="font-size: 2em; margin-bottom: 5px;">🎯</div>
+                                <div style="font-weight: 800; font-size: 0.75em; color: #334155;">Focus Master</div>
+                            </div>
+                            <div style="background: #f8fafc; border-radius: 16px; padding: 15px; text-align: center; border: 1px solid #f1f5f9;">
+                                <div style="font-size: 2em; margin-bottom: 5px;">🏆</div>
+                                <div style="font-weight: 800; font-size: 0.75em; color: #334155;">Problem Solver</div>
+                            </div>
+                            <div style="background: #f8fafc; border-radius: 16px; padding: 15px; text-align: center; border: 1px solid #f1f5f9;">
+                                <div style="font-size: 2em; margin-bottom: 5px;">🧠</div>
+                                <div style="font-weight: 800; font-size: 0.75em; color: #334155;">Neuro-Insight</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div style="border-top: 2px dashed #e2e8f0; padding-top: 25px;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                        <h3 class="card-title" style="margin-bottom: 0;">Reward Shop</h3>
+                        <div style="background: #fef3c7; padding: 6px 16px; border-radius: 20px; border: 1px solid #fde68a;">
+                            <span style="font-weight: 800; color: #92400e;">Balance: <span id="profilePoints">0</span> PTS</span>
+                        </div>
+                    </div>
+                    <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px;">
+                        <div id="reward_avatar" style="background: white; border: 2px solid #f1f5f9; border-radius: 16px; padding: 12px; text-align: center; cursor: pointer; transition: 0.2s;" onmouseover="this.style.borderColor='#4f46e5'" onmouseout="this.style.borderColor='#f1f5f9'" onclick="buyReward('reward_avatar', 500, 'Exclusive Avatar')">
+                            <div style="font-size: 1.5em; margin-bottom: 5px;">🖼️</div>
+                            <div style="font-weight: 700; font-size: 0.7em; margin-bottom: 4px;">Exclusive Avatar</div>
+                            <div id="price_reward_avatar" style="font-size: 0.75em; color: #6366f1; font-weight: 800;">500 PTS</div>
+                        </div>
+                        <div id="reward_theme" style="background: white; border: 2px solid #f1f5f9; border-radius: 16px; padding: 12px; text-align: center; cursor: pointer; transition: 0.2s;" onmouseover="this.style.borderColor='#10b981'" onmouseout="this.style.borderColor='#f1f5f9'" onclick="buyReward('reward_theme', 1200, 'Premium Theme')">
+                            <div style="font-size: 1.5em; margin-bottom: 5px;">🎨</div>
+                            <div style="font-weight: 700; font-size: 0.7em; margin-bottom: 4px;">Premium Theme</div>
+                            <div id="price_reward_theme" style="font-size: 0.75em; color: #10b981; font-weight: 800;">1200 PTS</div>
+                        </div>
+                        <div style="background: white; border: 2px solid #f1f5f9; border-radius: 16px; padding: 12px; text-align: center; opacity: 0.6; cursor: not-allowed;">
+                            <div style="font-size: 1.5em; margin-bottom: 5px;">🎖️</div>
+                            <div style="font-weight: 700; font-size: 0.7em; margin-bottom: 4px;">Master Badge</div>
+                            <div style="font-size: 0.75em; color: #94a3b8; font-weight: 800;">LOCKED</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div style="margin-top: 40px; border-top: 2px solid #e2e8f0; padding-top: 25px;">
+                    <h3 class="card-title">Learning Profile Settings</h3>
+                    <p style="font-size: 0.85em; color: var(--text-secondary); margin-bottom: 15px;">Choose the mode that fits your brain best.</p>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+                        <button onclick="switchProfile('adhd')" id="adhdBtn" style="padding: 12px; border-radius: 12px; border: 2px solid #4f46e5; background: #eef2ff; color: #4f46e5; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px;">
+                            <span>🧠</span> ADHD Mode
+                        </button>
+                        <button onclick="switchProfile('dyslexia')" id="dysBtn" style="padding: 12px; border-radius: 12px; border: 2px solid #e2e8f0; background: white; color: #64748b; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px;">
+                            <span>📖</span> Dyslexia Mode
+                        </button>
+                    </div>
+                </div>
+
+                <div style="margin-top: 30px;">
+                    <h3 class="card-title">Personalized Recommendations</h3>
+                    <div class="recommendation-card">
+                        <div style="font-weight: 700;">🚀 Jump into 3D Simulation</div>
+                        <div style="font-size: 0.85em; color: var(--text-secondary);">Your focus is peaking! It's the
+                            best time for complex visualization.</div>
+                    </div>
+                    <div class="recommendation-card"
+                        style="border-left-color: var(--accent-orange); background-color: #fffbeb;">
+                        <div style="font-weight: 700;">📚 Review: Multiplication Logic</div>
+                        <div style="font-size: 0.85em; color: var(--text-secondary);">Small knowledge gap detected in
+                            base recall. Quick 5min refresh?</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="gameModal" class="game-modal">
+        <div class="game-container">
+            <h2 id="gameTitle" style="font-size: 1.8em; margin-bottom: 10px;">🧠 Quick Brain Break!</h2>
+            <p id="gameDescription" style="color: var(--text-secondary); margin-bottom: 20px;">Choose a quick activity to refresh your focus.</p>
+            
+            <div id="gameSelection" class="game-selection-grid">
+                <div class="game-option-card" onclick="startGame('memory')">
+                    <span class="game-option-icon">🧩</span>
+                    <span class="game-option-name">Memory Match</span>
+                </div>
+                <div class="game-option-card" onclick="startGame('math')">
+                    <span class="game-option-icon">🔢</span>
+                    <span class="game-option-name">Quick Math</span>
+                </div>
+                <div class="game-option-card" onclick="startGame('reaction')">
+                    <span class="game-option-icon">🎯</span>
+                    <span class="game-option-name">Reaction Test</span>
+                </div>
+                <div class="game-option-card" onclick="startGame('breath')">
+                    <span class="game-option-icon">🌬️</span>
+                    <span class="game-option-name">Focus Breath</span>
+                </div>
+                <div class="game-option-card" onclick="startGame('scramble')">
+                    <span class="game-option-icon">🔤</span>
+                    <span class="game-option-name">Word Scramble</span>
+                </div>
+            </div>
+
+            <div id="timerDisplay" class="timer-display" style="display:none;">120s</div>
+
+            <!-- Game Areas -->
+            <div id="memoryArea" class="game-active-area">
+                <div class="memory-grid" id="memoryGrid"></div>
+            </div>
+
+            <div id="mathArea" class="game-active-area">
+                <div id="mathQuestion" style="font-size: 2.5em; font-weight: 700; margin-bottom: 20px;"></div>
+                <input type="number" id="mathInput" class="game-input" placeholder="Type answer...">
+            </div>
+
+            <div id="reactionArea" class="game-active-area" style="position: relative; overflow: hidden; background: #f1f5f9; border-radius: 12px; width: 100%;">
+                <p style="margin-top: 10px; color: var(--text-secondary);">Click the orange targets as they appear!</p>
+            </div>
+
+            <div id="breathArea" class="game-active-area">
+                <div class="breath-circle-container">
+                    <div id="breathCircle" class="breath-circle">Inhale</div>
+                </div>
+                <p id="breathText" style="margin-top: 20px; font-weight: 600; color: var(--primary-blue);"></p>
+            </div>
+
+            <div id="scrambleArea" class="game-active-area">
+                <div id="scrambledWord" style="font-size: 2.5em; font-weight: 700; margin-bottom: 20px; letter-spacing: 5px;"></div>
+                <input type="text" id="scrambleInput" class="game-input" placeholder="Unscramble it...">
+                <p id="scrambleHint" style="color: var(--text-secondary);"></p>
+            </div>
+
+            <div style="margin-top: 30px; display: flex; gap: 12px; justify-content: center;">
+                <button id="backToSelection" onclick="showSelection()" style="display:none; background: transparent; border: 1px solid var(--border-color); padding: 8px 16px; border-radius: 8px; cursor: pointer;">← Back</button>
+                <button onclick="endGameEarly()" style="background: transparent; border: 1px solid var(--border-color); padding: 8px 16px; border-radius: 8px; cursor: pointer;">Skip Break</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let stream = null;
+        let sessionActive = false;
+        let analysisHistory = [];
+        let inactivityTimer = null;
+
+        function toggleModal(id) {
+            const modal = document.getElementById(id);
+            if (id === 'profileModal' && modal.style.display !== 'flex') {
+                // Sync points when opening profile
+                const ppts = document.getElementById('profilePoints');
+                if (ppts) ppts.textContent = (typeof _pts !== 'undefined') ? _pts : (typeof points !== 'undefined' ? points : 0);
+            }
+            modal.style.display = modal.style.display === 'flex' ? 'none' : 'flex';
+        }
+
+        function runFeature(type) {
+            const lab = document.getElementById('aiTutorLab');
+            lab.scrollIntoView({ behavior: 'smooth' });
+            
+            if (type === 'voice') {
+                setTimeout(() => {
+                    document.getElementById('voiceBtn').click();
+                }, 800);
+            } else if (type === '3d') {
+                setTimeout(() => {
+                    document.getElementById('aiCommand').focus();
+                }, 800);
+            }
+        }
+
+        // 1. System Initialization with Explicit User Gesture
+        let audioCtxInitialized = false;
+
+        async function initializeSystem() {
+            try {
+                addLog('🔍 Requesting camera access...');
+                const tempStream = await navigator.mediaDevices.getUserMedia({ video: true });
+                tempStream.getTracks().forEach(track => track.stop());
+                addLog('✅ Camera permission secured.');
+
+                const AudioContext = window.AudioContext || window.webkitAudioContext;
+                window.globalAudioCtx = new AudioContext();
+                if (window.globalAudioCtx.state === 'suspended') {
+                    await window.globalAudioCtx.resume();
+                }
+                audioCtxInitialized = true;
+                addLog('🔊 Audio system enabled.');
+
+                const overlay = document.getElementById('permissionOverlay');
+                overlay.style.display = 'none';
+                overlay.style.pointerEvents = 'none'; // Ensure it doesn't block
+                
+                startSession();
+                resetInactivityTimer();
+                
+            } catch (err) {
+                console.error("Initialization failed:", err);
+                addLog('❌ Access denied.');
+                alert('Camera and audio access are required.');
+            }
+        }
+
+        // 2. Track Activity
+        function resetInactivityTimer() {
+            // If camera is ON and user interacts, TURN IT OFF
+            if (sessionActive) {
+                addLog('👋 Activity detected. Stopping camera...');
+                stopSession();
+            }
+
+            if (inactivityTimer) clearTimeout(inactivityTimer);
+
+            inactivityTimer = setTimeout(() => {
+                if (!sessionActive) {
+                    addLog('⏰ 45s Inactivity detect. Starting camera...');
+                    playBeep();
+                    startSession();
+                }
+            }, 45000); // 45 seconds
+        }
+
+        // Listen for user interactions
+        document.addEventListener('mousemove', resetInactivityTimer);
+        document.addEventListener('keydown', resetInactivityTimer);
+
+        // 3. Audio Feedback
+        async function playBeep() {
+            try {
+                if (!audioCtxInitialized || !window.globalAudioCtx) return;
+
+                const audioCtx = window.globalAudioCtx;
+                if (audioCtx.state === 'suspended') {
+                    await audioCtx.resume();
+                }
+
+                const oscillator = audioCtx.createOscillator();
+                const gainNode = audioCtx.createGain();
+
+                oscillator.type = 'sine';
+                oscillator.frequency.setValueAtTime(880, audioCtx.currentTime); // A5 - High and clear
+                gainNode.gain.setValueAtTime(0.15, audioCtx.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.8);
+
+                oscillator.connect(gainNode);
+                gainNode.connect(audioCtx.destination);
+
+                oscillator.start();
+                oscillator.stop(audioCtx.currentTime + 0.8);
+            } catch (e) {
+                console.error("Beep error:", e);
+                addLog('⚠️ Audio beep failed.');
+            }
+        }
+
+        // 4. Session Management
+        async function startSession() {
+            if (sessionActive) return;
+            try {
+                addLog('🔍 Requesting camera access...');
+                stream = await navigator.mediaDevices.getUserMedia({
+                    video: { width: 320, height: 240 }
+                });
+                document.getElementById('video').srcObject = stream;
+                sessionActive = true;
+                addLog('🚀 Webcam active. Analysis started.');
+                
+                // Use the already initialized global audio context
+                if (window.globalAudioCtx && window.globalAudioCtx.state === 'suspended') {
+                    await window.globalAudioCtx.resume();
+                }
+                
+                playBeep(); // Beep when webcam turns on
+                analyzeFrames();
+            } catch (err) {
+                console.error("Start Session Error:", err);
+                addLog('❌ Failed to start camera. Please ensure permissions are granted.');
+                alert('Camera permission is required for attention monitoring. Please allow access.');
+            }
+        }
+
+        function stopSession() {
+            if (!sessionActive) return;
+
+            if (stream) {
+                stream.getTracks().forEach(track => track.stop());
+                stream = null;
+            }
+            document.getElementById('video').srcObject = null;
+            sessionActive = false;
+            addLog('🛑 Webcam disabled.');
+        }
+
+        function updateAttentionUI(data) {
+            const bar = document.getElementById('attentionBar');
+            const label = document.getElementById('attentionLabel');
+            const score = data.attention_score || 0;
+            const level = data.attention_level || 'Tracking...';
+            
+            if (bar) bar.style.width = score + '%';
+            if (label) label.textContent = level + ' (' + Math.round(score) + '%)';
+
+            // Push to history for chart
+            analysisHistory.push(score);
+            if (analysisHistory.length > 20) analysisHistory.shift();
+
+            // Update Chart
+            const chart = document.getElementById('chartArea');
+            if (chart) {
+                chart.innerHTML = '';
+                analysisHistory.forEach(s => {
+                    const b = document.createElement('div');
+                    b.className = 'chart-bar';
+                    b.style.height = s + '%';
+                    chart.appendChild(b);
+                });
+            }
+        }
+
+        // Unified Logger
+        function addLog(message) {
+            console.log("NeuroLog:", message);
+            const log = document.getElementById('log');
+            if (!log) return;
+            const entry = document.createElement('div');
+            entry.style.padding = '4px 0';
+            entry.style.borderBottom = '1px solid rgba(0,0,0,0.05)';
+            entry.textContent = `[${new Date().toLocaleTimeString()}] ${message}`;
+            log.insertBefore(entry, log.firstChild);
+            while (log.children.length > 5) log.removeChild(log.lastChild);
+        }
+        window.addLog = addLog;
+
+        // --- Game Logic ---
+        let gameActive = false;
+        let currentGame = null;
+        let gameTime = 120; // 2 minutes break
+        let gameInterval;
+        let lowAttentionCounter = 0;
+
+        // Shared Game State
+        let flippedCards = [];
+        let matchedPairs = 0;
+        let mathAnswer = 0;
+        let reactionTimeout = null;
+        let scrambleWord = "";
+
+        const emojis = ['🚀', '🧠', '🌟', '🎮', '🧩', '⚡', '🌟', '🎮', '🚀', '🧠', '🧩', '⚡'];
+        const scrambleWords = [
+            { word: "NEURON", hint: "Basic unit of the brain" },
+            { word: "FOCUS", hint: "State of concentrated attention" },
+            { word: "MEMORY", hint: "Brain's storage system" },
+            { word: "STUDY", hint: "Process of learning" },
+            { word: "BRAIN", hint: "Central organ of the nervous system" }
+        ];
+
+        function triggerGameBreak() {
+            if (gameActive) return;
+            addLog('🎮 Focus dropped. Triggering game break!');
+            playBeep(); // Beep when attention goes low
+            sessionActive = false;
+            gameActive = true;
+            document.getElementById('gameModal').style.display = 'flex';
+            showSelection();
+        }
+
+        function showSelection() {
+            const sections = ['gameSelection', 'memoryArea', 'mathArea', 'reactionArea', 'breathArea', 'scrambleArea'];
+            sections.forEach(id => document.getElementById(id).style.display = 'none');
+            
+            document.getElementById('gameSelection').style.display = 'grid';
+            document.getElementById('gameTitle').textContent = '🧠 Quick Brain Break!';
+            document.getElementById('gameDescription').textContent = 'Choose a quick activity to refresh your focus.';
+            document.getElementById('timerDisplay').style.display = 'none';
+            document.getElementById('backToSelection').style.display = 'none';
+            
+            if (gameInterval) clearInterval(gameInterval);
+            if (reactionTimeout) clearTimeout(reactionTimeout);
+            currentGame = null;
+        }
+
+        function startGame(gameType) {
+            document.getElementById('gameSelection').style.display = 'none';
+            document.getElementById('timerDisplay').style.display = 'block';
+            document.getElementById('backToSelection').style.display = 'block';
+            
+            currentGame = gameType;
+            gameTime = gameType === 'breath' ? 30 : 60;
+            document.getElementById('timerDisplay').textContent = gameTime + 's';
+            
+            // Hide all areas first
+            ['memoryArea', 'mathArea', 'reactionArea', 'breathArea', 'scrambleArea'].forEach(id => {
+                document.getElementById(id).style.display = 'none';
+            });
+
+            // Show selected area
+            document.getElementById(gameType + 'Area').style.display = 'flex';
+
+            if (gameType === 'memory') setupMemoryGame();
+            else if (gameType === 'math') setupMathGame();
+            else if (gameType === 'reaction') setupReactionGame();
+            else if (gameType === 'breath') setupBreathGame();
+            else if (gameType === 'scramble') setupScrambleGame();
+
+            gameInterval = setInterval(() => {
+                gameTime--;
+                document.getElementById('timerDisplay').textContent = gameTime + 's';
+                if (gameTime <= 0) {
+                    endGame(gameType === 'breath' ? 'Session complete!' : 'Time up!');
+                }
+            }, 1000);
+        }
+
+        // 1. Memory Match
+        function setupMemoryGame() {
+            document.getElementById('gameTitle').textContent = '🧩 Memory Match';
+            document.getElementById('gameDescription').textContent = 'Match all the emoji pairs!';
+            const grid = document.getElementById('memoryGrid');
+            grid.innerHTML = '';
+            flippedCards = [];
+            matchedPairs = 0;
+            const shuffled = [...emojis].sort(() => 0.5 - Math.random());
+            shuffled.forEach((emoji, index) => {
+                const card = document.createElement('div');
+                card.className = 'memory-card';
+                card.dataset.emoji = emoji;
+                card.onclick = () => {
+                    if (flippedCards.length >= 2 || card.classList.contains('flipped') || card.classList.contains('matched')) return;
+                    card.classList.add('flipped');
+                    card.textContent = emoji;
+                    flippedCards.push(card);
+                    if (flippedCards.length === 2) {
+                        setTimeout(() => {
+                            if (flippedCards[0].dataset.emoji === flippedCards[1].dataset.emoji) {
+                                flippedCards.forEach(c => { c.classList.add('matched'); c.classList.remove('flipped'); });
+                                matchedPairs++;
+                                if (matchedPairs === emojis.length / 2) endGame('Great memory!');
+                            } else {
+                                flippedCards.forEach(c => { c.classList.remove('flipped'); c.textContent = ''; });
+                            }
+                            flippedCards = [];
+                        }, 600);
+                    }
+                };
+                grid.appendChild(card);
+            });
+        }
+
+        // 2. Quick Math
+        function setupMathGame() {
+            document.getElementById('gameTitle').textContent = '🔢 Quick Math';
+            document.getElementById('gameDescription').textContent = 'Solve as many as you can!';
+            const input = document.getElementById('mathInput');
+            input.value = '';
+            input.focus();
+            
+            function nextQuestion() {
+                const a = Math.floor(Math.random() * 12) + 1;
+                const b = Math.floor(Math.random() * 12) + 1;
+                mathAnswer = a + b;
+                document.getElementById('mathQuestion').textContent = `${a} + ${b} = ?`;
+            }
+            
+            input.oninput = () => {
+                if (parseInt(input.value) === mathAnswer) {
+                    input.value = '';
+                    nextQuestion();
+                }
+            };
+            nextQuestion();
+        }
+
+        // 3. Reaction Test
+        function setupReactionGame() {
+            document.getElementById('gameTitle').textContent = '🎯 Reaction Test';
+            document.getElementById('gameDescription').textContent = 'Tap the targets quickly!';
+            const area = document.getElementById('reactionArea');
+            area.innerHTML = '';
+            
+            function spawnTarget() {
+                if (currentGame !== 'reaction') return;
+                const target = document.createElement('div');
+                target.className = 'reaction-target';
+                const x = Math.random() * (area.clientWidth - 70) + 5;
+                const y = Math.random() * (area.clientHeight - 70) + 5;
+                target.style.left = x + 'px';
+                target.style.top = y + 'px';
+                target.textContent = 'TAP!';
+                target.onclick = () => {
+                    area.removeChild(target);
+                    spawnTarget();
+                };
+                area.appendChild(target);
+                reactionTimeout = setTimeout(() => {
+                    if (target.parentNode === area) {
+                        area.removeChild(target);
+                        spawnTarget();
+                    }
+                }, 1500);
+            }
+            spawnTarget();
+        }
+
+        // 4. Focus Breath
+        function setupBreathGame() {
+            document.getElementById('gameTitle').textContent = '🌬️ Focus Breath';
+            document.getElementById('gameDescription').textContent = 'Follow the circle for 30 seconds.';
+            const circle = document.getElementById('breathCircle');
+            const text = document.getElementById('breathText');
+            
+            function cycle() {
+                if (currentGame !== 'breath') return;
+                circle.classList.add('inhale');
+                circle.textContent = 'Inhale';
+                text.textContent = 'Breathe in slowly...';
+                setTimeout(() => {
+                    if (currentGame !== 'breath') return;
+                    circle.classList.remove('inhale');
+                    circle.textContent = 'Exhale';
+                    text.textContent = 'Breathe out slowly...';
+                    setTimeout(cycle, 4000);
+                }, 4000);
+            }
+            cycle();
+        }
+
+        // 5. Word Scramble
+        function setupScrambleGame() {
+            document.getElementById('gameTitle').textContent = '🔤 Word Scramble';
+            document.getElementById('gameDescription').textContent = 'Unscramble the brainy word!';
+            const input = document.getElementById('scrambleInput');
+            input.value = '';
+            input.focus();
+
+            function nextWord() {
+                const item = scrambleWords[Math.floor(Math.random() * scrambleWords.length)];
+                scrambleWord = item.word;
+                const scrambled = item.word.split('').sort(() => 0.5 - Math.random()).join('');
+                document.getElementById('scrambledWord').textContent = scrambled;
+                document.getElementById('scrambleHint').textContent = `Hint: ${item.hint}`;
+            }
+
+            input.oninput = () => {
+                if (input.value.toUpperCase() === scrambleWord) {
+                    input.value = '';
+                    nextWord();
+                }
+            };
+            nextWord();
+        }
+
+        function endGameEarly() {
+            endGame('Break skipped.');
+        }
+
+        function endGame(message) {
+            clearInterval(gameInterval);
+            if (reactionTimeout) clearTimeout(reactionTimeout);
+            
+            document.getElementById('gameModal').style.display = 'none';
+            gameActive = false;
+            currentGame = null;
+            addLog(`✅ ${message}`);
+            
+            if (stream) {
+                sessionActive = true;
+                addLog('▶️ Resuming attention tracking...');
+                analyzeFrames();
+            }
+        }
+
+        // --- AI Tutor Lab Logic ---
+        let scene, camera, renderer, currentMesh;
+
+        function initAI3DScene() {
+            const canvas = document.getElementById('3dCanvas');
+            if (!canvas) return;
+
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0xf1f5f9);
+
+            const width = canvas.clientWidth;
+            const height = canvas.clientHeight;
+
+            camera = new THREE.PerspectiveCamera(75, width / height, 0.1, 1000);
+            camera.position.z = 3;
+
+            renderer = new THREE.WebGLRenderer({ antialias: true });
+            renderer.setSize(width, height);
+            canvas.appendChild(renderer.domElement);
+
+            const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
+            scene.add(ambientLight);
+
+            const directionalLight = new THREE.DirectionalLight(0xffffff, 0.8);
+            directionalLight.position.set(5, 10, 5);
+            scene.add(directionalLight);
+
+            animateAI();
+            
+            // Handle resize
+            window.addEventListener('resize', () => {
+                const w = canvas.clientWidth;
+                const h = canvas.clientHeight;
+                renderer.setSize(w, h);
+                camera.aspect = w / h;
+                camera.updateProjectionMatrix();
+            });
+        }
+
+        function animateAI() {
+            requestAnimationFrame(animateAI);
+            if (currentMesh && currentMesh.userData.rotate) {
+                currentMesh.rotation.x += currentMesh.userData.speed || 0.01;
+                currentMesh.rotation.y += (currentMesh.userData.speed || 0.01) * 2;
+            }
+            renderer.render(scene, camera);
+        }
+
+        function closeBreakModal() {
+            document.getElementById('breakModal').style.display = 'none';
+        }
+
+        async function analyzeFrames() {
+            if (!sessionActive || !stream) return;
+
+            const video = document.getElementById('video');
+            const canvas = document.createElement('canvas');
+            canvas.width = video.videoWidth || 320;
+            canvas.height = video.videoHeight || 240;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(video, 0, 0);
+
+            try {
+                const response = await fetch('/analyze', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ 
+                        image: canvas.toDataURL('image/jpeg', 0.5),
+                        mouse_active: false,
+                        keyboard_active: false
+                    })
+                });
+
+                const data = await response.json();
+                
+                // Update UI based on AI result
+                updateAttentionUI(data);
+                
+                if (data.should_intervene) {
+                    // Counter for game intervention
+                    lowAttentionCounter++;
+                    if (lowAttentionCounter > 3 && !gameActive) {
+                        addLog('💡 AI Suggestion: Focus is dropping. Recommendation sent.');
+                        document.getElementById('breakModal').style.display = 'flex';
+                        lowAttentionCounter = 0;
+                    }
+                } else {
+                    lowAttentionCounter = 0;
+                }
+
+                if (sessionActive) setTimeout(analyzeFrames, 1500);
+            } catch (err) {
+                console.error('Analysis error:', err);
+                if (sessionActive) setTimeout(analyzeFrames, 5000);
+            }
+        }
+
+        async function processAICommand() {
+            const text = document.getElementById('aiCommand').value;
+            if (!text) return;
+
+            try {
+                const res = await fetch('/api/text-input', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ text: text })
+                });
+                const data = await res.json();
+                if (data.success) {
+                    const anim = JSON.parse(data.animation);
+                    create3DModel(anim);
+                    addLog(`🤖 AI simulated: ${anim.type}`);
+                }
+            } catch (e) {
+                console.error(e);
+            }
+        }
+
+        function create3DModel(config) {
+            // Clear existing mesh
+            if (currentMesh) scene.remove(currentMesh);
+
+            let geometry;
+            switch(config.type) {
+                case 'sphere': geometry = new THREE.SphereGeometry(1, 32, 32); break;
+                case 'pyramid': geometry = new THREE.ConeGeometry(1, 2, 4); break;
+                case 'plane': geometry = new THREE.PlaneGeometry(2, 2); break;
+                default: geometry = new THREE.BoxGeometry(1, 1, 1);
+            }
+
+            const material = new THREE.MeshStandardMaterial({ 
+                color: parseInt(config.color),
+                metalness: 0.3,
+                roughness: 0.4
+            });
+
+            currentMesh = new THREE.Mesh(geometry, material);
+            currentMesh.userData = { rotate: config.rotation, speed: config.speed };
+            scene.add(currentMesh);
+        }
+
+        function clearScene() {
+            if (currentMesh) {
+                scene.remove(currentMesh);
+                currentMesh = null;
+            }
+            document.getElementById('aiCommand').value = '';
+        }
+
+        async function generateInsightChart() {
+            const type = document.getElementById('chartType').value;
+            try {
+                const res = await fetch('/api/generate-chart', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        type: type,
+                        labels: ['Visual', 'Auditory', 'Kinesthetic', 'Logical', 'Social'],
+                        values: [85, 45, 78, 92, 60],
+                        title: 'Learning Style Match (%)'
+                    })
+                });
+                const data = await res.json();
+                if (data.success) {
+                    eval(data.code);
+                    addLog('📊 Chart insights updated.');
+                }
+            } catch (e) {
+                console.error(e);
+            }
+        }
+
+        // --- NEW Robust Voice Support (Client-side WAV encoding) ---
+        let isRecording = false;
+        let audioContext;
+        let processor;
+        let input;
+        let audioBuffer = [];
+
+        document.getElementById('voiceBtn').onclick = async () => {
+            if (!isRecording) {
+                try {
+                    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                    audioContext = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 16000 });
+                    input = audioContext.createMediaStreamSource(stream);
+                    processor = audioContext.createScriptProcessor(4096, 1, 1);
+                    
+                    audioBuffer = [];
+                    processor.onaudioprocess = (e) => {
+                        const channelData = e.inputBuffer.getChannelData(0);
+                        audioBuffer.push(new Float32Array(channelData));
+                    };
+
+                    input.connect(processor);
+                    processor.connect(audioContext.destination);
+                    
+                    isRecording = true;
+                    document.getElementById('voiceBtn').textContent = '⏹️';
+                    document.getElementById('voiceBtn').style.background = '#ef4444';
+                    document.getElementById('voiceBtn').style.color = 'white';
+                    addLog('🎤 Recording voice...');
+                } catch (err) {
+                    console.error("Voice access denied:", err);
+                }
+            } else {
+                stopRecording();
+            }
+        };
+
+        async function stopRecording() {
+            if (!isRecording) return;
+            
+            processor.disconnect();
+            input.disconnect();
+            if (audioContext.state !== 'closed') audioContext.close();
+            
+            isRecording = false;
+            document.getElementById('voiceBtn').textContent = '🎤';
+            document.getElementById('voiceBtn').style.background = 'white';
+            document.getElementById('voiceBtn').style.color = 'var(--primary-blue)';
+
+            // Flatten and convert to WAV
+            const flattened = flattenArray(audioBuffer);
+            const wavBlob = encodeWAV(flattened, 16000);
+            
+            const reader = new FileReader();
+            reader.onload = async (e) => {
+                addLog('🤖 AI analyzing voice...');
+                try {
+                    const res = await fetch('/api/voice-input', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ audio: e.target.result })
+                    });
+                    const data = await res.json();
+                    if (data.success) {
+                        document.getElementById('aiCommand').value = data.text;
+                        processAICommand();
+                    } else {
+                        addLog('⚠️ AI could not understand voice.');
+                    }
+                } catch (err) {
+                    addLog('❌ Voice processing failed.');
+                }
+            };
+            reader.readAsDataURL(wavBlob);
+        }
+
+        function flattenArray(channelBuffer) {
+            let result = new Float32Array(channelBuffer.reduce((acc, val) => acc + val.length, 0));
+            let offset = 0;
+            for (let buffer of channelBuffer) {
+                result.set(buffer, offset);
+                offset += buffer.length;
+            }
+            return result;
+        }
+
+        function encodeWAV(samples, sampleRate) {
+            let buffer = new ArrayBuffer(44 + samples.length * 2);
+            let view = new DataView(buffer);
+            const writeString = (v, o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+            
+            writeString(view, 0, 'RIFF');
+            view.setUint32(4, 32 + samples.length * 2, true);
+            writeString(view, 8, 'WAVE');
+            writeString(view, 12, 'fmt ');
+            view.setUint32(16, 16, true);
+            view.setUint16(20, 1, true);
+            view.setUint16(22, 1, true);
+            view.setUint32(24, sampleRate, true);
+            view.setUint32(28, sampleRate * 2, true);
+            view.setUint16(32, 2, true);
+            view.setUint16(34, 16, true);
+            writeString(view, 36, 'data');
+            view.setUint32(40, samples.length * 2, true);
+
+            // PCM 16-bit
+            for (let i = 0; i < samples.length; i++) {
+                let s = Math.max(-1, Math.min(1, samples[i]));
+                view.setInt16(44 + i * 2, s < 0 ? s * 0x8000 : s * 0x7FFF, true);
+            }
+            return new Blob([view], { type: 'audio/wav' });
+        }
+
+        let focusModeActive = false;
+        let microTimerInterval = null;
+
+        // ✨ FOCUS MODE — Self-contained, works on click immediately
+        function toggleFocusMode() {
+            focusModeActive = !focusModeActive;
+            const btn = document.getElementById('focusToggle');
+            const layout = document.querySelector('.layout-container');
+            const cards = document.querySelectorAll('.section-card');
+
+            if (focusModeActive) {
+                if (btn) { btn.textContent = '🏠 Disable Focus Mode'; btn.style.background = '#ef4444'; }
+                addLog('✨ Focus Mode Enabled — distractions minimized!');
+                cards.forEach((card, i) => {
+                    if (i === 0 || i === 3) {
+                        card.style.opacity = '0.08';
+                        card.style.filter = 'blur(4px) grayscale(1)';
+                        // REMOVED pointerEvents = 'none' to allow timer clicks
+                        card.style.transition = 'all 0.4s ease';
+                    } else {
+                        card.style.boxShadow = '0 0 50px rgba(99, 102, 241, 0.6)';
+                        card.style.transform = 'scale(1.01)';
+                        card.style.zIndex = '10';
+                        card.style.transition = 'all 0.4s ease';
+                    }
+                });
+                document.body.style.backgroundColor = '#0a0f1e';
+                if (layout) layout.style.gap = '40px';
+            } else {
+                if (btn) { btn.textContent = '✨ Enable Focus Mode'; btn.style.background = '#6366f1'; }
+                addLog('🏠 Focus Mode Disabled.');
+                cards.forEach(card => {
+                    card.style.opacity = '1';
+                    card.style.filter = 'none';
+                    card.style.pointerEvents = 'all';
+                    card.style.transform = 'none';
+                    card.style.boxShadow = 'none';
+                    card.style.zIndex = '1';
+                    card.style.transition = 'all 0.4s ease';
+                });
+                document.body.style.backgroundColor = 'var(--bg-light)';
+                if (layout) layout.style.gap = '24px';
+            }
+        }
+
+        // 🎓 INTERACTIVE TUTOR — Highlights tutor section and awards points
+        function startTutorHelp() {
+            addLog('🎓 Tutor: Breaking this down into 3 simple steps!');
+            const tutorLab = document.getElementById('aiTutorLab');
+            if (tutorLab) {
+                tutorLab.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                tutorLab.style.border = '3px solid #10b981';
+                tutorLab.style.boxShadow = '0 0 30px rgba(16, 185, 129, 0.5)';
+                tutorLab.style.transition = 'all 0.3s ease';
+                setTimeout(() => {
+                    tutorLab.style.border = '';
+                    tutorLab.style.boxShadow = '';
+                }, 3000);
+            }
+            updatePoints(10);
+        }
+
+        let focusTimerInterval = null;
+
+        function startFocusTimer(minutes) {
+            console.log(`Starting ${minutes}m focus timer...`);
+            addLog(`⏳ Initializing ${minutes}m Focus Session...`);
+            
+            if (focusTimerInterval) clearInterval(focusTimerInterval);
+            
+            const overlay = document.getElementById('focusTimerOverlay');
+            const display = document.getElementById('activeCountdown');
+            const title = document.getElementById('timerModeTitle');
+            const icon = document.getElementById('timerModeIcon');
+            
+            if (!overlay || !display) {
+                console.error("Timer elements missing!");
+                addLog("❌ Error: Timer UI elements not found.");
+                return;
+            }
+
+            // Sync text content
+            title.textContent = minutes === 2 ? '2m Focus Burst' : '5m Deep Focus';
+            icon.textContent = minutes === 2 ? '⏱️' : '⏳';
+            overlay.style.display = 'flex';
+            
+            let seconds = minutes * 60;
+            
+            function tick() {
+                const m = Math.floor(seconds / 60);
+                const s = seconds % 60;
+                display.textContent = `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+                
+                if (seconds <= 0) {
+                    clearInterval(focusTimerInterval);
+                    overlay.style.display = 'none';
+                    const rewardPts = minutes === 2 ? 100 : 300;
+                    triggerReward(rewardPts, "Focus Session Complete!", `Magnificent! You stayed focused for ${minutes} minutes.`);
+                    addLog(`🎉 ${minutes}m Focus Session completed! +${rewardPts} pts.`);
+                    return;
+                }
+                seconds--;
+            }
+            
+            tick();
+            focusTimerInterval = setInterval(tick, 1000);
+            addLog(`🚀 ${minutes}m Focus Session started.`);
+        }
+
+        function stopFocusTimer() {
+            console.log("Stopping focus timer...");
+            if (focusTimerInterval) {
+                clearInterval(focusTimerInterval);
+                focusTimerInterval = null;
+            }
+            const overlay = document.getElementById('focusTimerOverlay');
+            if (overlay) overlay.style.display = 'none';
+            addLog('🛑 Focus Session stopped manually.');
+        }
+
+        function triggerReward(pts, title, msg) {
+            const modal = document.getElementById('rewardModal');
+            document.getElementById('rewardTitle').textContent = title;
+            document.getElementById('rewardMsg').textContent = msg;
+            document.getElementById('rewardPtsDisplay').textContent = `+${pts}`;
+            modal.style.display = 'flex';
+            updatePoints(pts);
+            
+            // Play a celebratory beep
+            if (typeof playBeep === 'function') {
+                playBeep();
+                setTimeout(playBeep, 200);
+            }
+        }
+
+        function closeRewardModal() {
+            document.getElementById('rewardModal').style.display = 'none';
+        }
+
+
+        function closeBreakModal() {
+            const m = document.getElementById('breakModal');
+            if (m) m.style.display = 'none';
+        }
+
+        // --- PUZZLE LOGIC ---
+        let _currentPuzzle = 1;
+
+        function handlePuzzleClick(val, btn) {
+            const feedback = document.getElementById('puzzleFeedback');
+            const nextBtn = document.getElementById('nextPuzzleBtn');
+            if (!feedback) return;
+            feedback.style.display = 'block';
+            document.querySelectorAll('.puzzle-opt').forEach(b => b.classList.remove('correct', 'wrong'));
+            if (_currentPuzzle === 1) {
+                if (val === 15) {
+                    if (btn) btn.classList.add('correct');
+                    feedback.className = 'puzzle-feedback feedback-correct';
+                    feedback.innerHTML = '<strong>🌟 Correct!</strong> 3 rows of 5 blocks equals 15. Great!';
+                    addLog('✅ Puzzle 1 Solved! +25 pts');
+                    updatePoints(25);
+                    if (nextBtn) nextBtn.style.display = 'block';
+                } else {
+                    if (btn) btn.classList.add('wrong');
+                    feedback.className = 'puzzle-feedback feedback-wrong';
+                    feedback.innerHTML = '<strong>💡 Hint:</strong> Count the blocks in one row first, then multiply by 3!';
+                    addLog('❌ Wrong guess on Puzzle 1.');
+                }
+            } else {
+                if (val === 12) {
+                    if (btn) btn.classList.add('correct');
+                    feedback.className = 'puzzle-feedback feedback-correct';
+                    feedback.innerHTML = '<strong>🌟 Perfect!</strong> You found all 12 blocks!';
+                    updatePoints(30);
+                    if (nextBtn) { nextBtn.style.display = 'block'; nextBtn.textContent = 'Finish Challenges'; nextBtn.onclick = () => alert('Great job!'); }
+                } else {
+                    if (btn) btn.classList.add('wrong');
+                    feedback.className = 'puzzle-feedback feedback-wrong';
+                    feedback.innerHTML = '<strong>💡 Hint:</strong> There are 3 layers of blocks!';
+                }
+            }
+        }
+
+        function loadNextPuzzle() {
+            _currentPuzzle = 2;
+            document.getElementById('puzzlePrompt').textContent = "Puzzle 2: How many blocks in this 3D shape?";
+            document.getElementById('puzzleVisual').innerHTML = `
+                <div style="display:grid; grid-template-columns: repeat(4, 1fr); gap: 4px;">
+                    <div class="block" style="background:#818cf8"></div><div class="block" style="background:#818cf8"></div><div class="block" style="background:#818cf8"></div><div class="block" style="background:#818cf8"></div>
+                    <div class="block" style="background:#6366f1"></div><div class="block" style="background:#6366f1"></div><div class="block" style="background:#6366f1"></div><div class="block" style="background:#6366f1"></div>
+                    <div class="block" style="background:#4f46e5"></div><div class="block" style="background:#4f46e5"></div><div class="block" style="background:#4f46e5"></div><div class="block" style="background:#4f46e5"></div>
+                </div>`;
+            document.getElementById('puzzleOptions').innerHTML = `
+                <button class="puzzle-opt" onclick="handlePuzzleClick(9, this)">9</button>
+                <button class="puzzle-opt" onclick="handlePuzzleClick(12, this)">12</button>
+                <button class="puzzle-opt" onclick="handlePuzzleClick(15, this)">15</button>
+                <button class="puzzle-opt" onclick="handlePuzzleClick(8, this)">8</button>`;
+            if (document.getElementById('puzzleFeedback')) document.getElementById('puzzleFeedback').style.display = 'none';
+            if (document.getElementById('nextPuzzleBtn')) document.getElementById('nextPuzzleBtn').style.display = 'none';
+        }
+
+        function checkMathAnswer() {
+            const input = document.getElementById('mathAnswerInput');
+            if (input && input.value) { handlePuzzleClick(parseInt(input.value), null); input.value = ''; }
+        }
+
+        // 🏆 REWARD SYSTEM — Updates points badge
+        let points = parseInt(localStorage.getItem('neuro_points') || '0');
+
+        function updatePoints(amount) {
+            points += amount;
+            localStorage.setItem('neuro_points', points);
+            
+            const pointsEl = document.getElementById('pointsValue');
+            const rewardEl = document.getElementById('rewardPoints');
+            const profilePtsEl = document.getElementById('profilePoints');
+            
+            if (pointsEl) pointsEl.textContent = points;
+            if (profilePtsEl) profilePtsEl.textContent = points;
+            
+            if (rewardEl && amount > 0) {
+                rewardEl.style.display = 'flex';
+                addLog(`🏆 +${amount} pts! Total: ${points} pts`);
+                rewardEl.style.transform = 'scale(1.15)';
+                setTimeout(() => { rewardEl.style.transform = 'scale(1)'; }, 400);
+            }
+        }
+
+        function loadProfile() {
+            const urlParams = new URLSearchParams(window.location.search);
+            let profile = urlParams.get('profile');
+            if (profile) {
+                sessionStorage.setItem('learningProfile', profile);
+            } else {
+                profile = sessionStorage.getItem('learningProfile');
+            }
+            
+            if (!profile) return;
+
+            // Apply/Remove Dyslexia Mode Classes
+            const adhdBtn = document.getElementById('adhdBtn');
+            const dysBtn = document.getElementById('dysBtn');
+
+            if (profile === 'dyslexia') {
+                document.body.classList.add('dyslexia-mode');
+                if (dysBtn) {
+                    dysBtn.style.borderColor = '#0d9488';
+                    dysBtn.style.background = '#f0fdfa';
+                    dysBtn.style.color = '#0d9488';
+                }
+                if (adhdBtn) {
+                    adhdBtn.style.borderColor = '#e2e8f0';
+                    adhdBtn.style.background = 'white';
+                    adhdBtn.style.color = '#64748b';
+                }
+            } else {
+                document.body.classList.remove('dyslexia-mode');
+                if (adhdBtn) {
+                    adhdBtn.style.borderColor = '#4f46e5';
+                    adhdBtn.style.background = '#eef2ff';
+                    adhdBtn.style.color = '#4f46e5';
+                }
+                if (dysBtn) {
+                    dysBtn.style.borderColor = '#e2e8f0';
+                    dysBtn.style.background = 'white';
+                    dysBtn.style.color = '#64748b';
+                }
+            }
+
+            // Update chatbot link to preserve profile
+            const chatbotLink = document.getElementById('chatbotLink');
+            if (chatbotLink) chatbotLink.href = `/chatbot?profile=${profile}`;
+
+            const list = document.getElementById('adaptationList');
+            const profileText = document.getElementById('brainProfileText');
+            const rewardEl = document.getElementById('rewardPoints');
+            
+            if (profile === 'adhd') {
+                if (list) {
+                    list.innerHTML = `
+                        <div class="feature-detail">
+                            <div class="feature-title"><span class="check-mark">✓</span> Focus Mode</div>
+                            <div class="feature-desc">Reduces distractions and highlights key content.</div>
+                        </div>
+                        <div class="feature-detail">
+                            <div class="feature-title"><span class="check-mark">✓</span> Micro Learning</div>
+                            <div class="feature-desc">Lessons divided into 2–5 minute segments.</div>
+                        </div>
+                        <div class="feature-detail">
+                            <div class="feature-title"><span class="check-mark">✓</span> Break Reminder</div>
+                            <div class="feature-desc">AI suggests short breaks when focus drops.</div>
+                        </div>
+                        <div class="feature-detail">
+                            <div class="feature-title"><span class="check-mark">✓</span> Reward System</div>
+                            <div class="feature-desc">Points and badges after completing tasks.</div>
+                        </div>
+                        <div class="feature-detail">
+                            <div class="feature-title"><span class="check-mark">✓</span> Interactive Tutor</div>
+                            <div class="feature-desc">AI assistant that explains problems step by step.</div>
+                        </div>
+                    `;
+                }
+                if (profileText) profileText.textContent = 'High Energy & Visual Learner';
+                if (rewardEl) rewardEl.style.display = 'block';
+                addLog('🧠 ADHD Profile Loaded: Attention monitoring optimized.');
+            } else if (profile === 'dyslexia') {
+                if (list) {
+                    list.innerHTML = `
+                        <div class="feature-detail">
+                            <div class="feature-title"><span class="check-mark">✓</span> Dyslexia Font Active</div>
+                            <div class="feature-desc">Using OpenDyslexic for better readability.</div>
+                        </div>
+                        <div class="feature-detail">
+                            <div class="feature-title"><span class="check-mark">✓</span> High Contrast Mode</div>
+                            <div class="feature-desc">Reduced glare and optimized contrast.</div>
+                        </div>
+                        <div class="feature-detail">
+                            <div class="feature-title"><span class="check-mark">✓</span> Spaced Reading Active</div>
+                            <div class="feature-desc">Increased letter and word spacing.</div>
+                        </div>
+                        <div class="feature-detail">
+                            <div class="feature-title"><span class="check-mark">✓</span> Assistant Support</div>
+                            <div class="feature-desc">AI help focused on reading and writing clarity.</div>
+                        </div>
+                    `;
+                }
+                if (profileText) profileText.textContent = 'Visual & Verbal Learner';
+                addLog('📖 Dyslexia Profile Loaded: Reading support enabled.');
+            }
+        }
+
+        function switchProfile(newProfile) {
+            sessionStorage.setItem('learningProfile', newProfile);
+            // Update URL to trigger reload with new profile or just reload
+            const url = new URL(window.location);
+            url.searchParams.set('profile', newProfile);
+            window.location.href = url.href;
+        }
+
+        // Reading Ruler Mouse Follower
+        document.addEventListener('mousemove', (e) => {
+            const ruler = document.getElementById('readingRuler');
+            if (ruler && document.body.classList.contains('dyslexia-mode')) {
+                ruler.style.top = (e.clientY - 20) + 'px';
+            }
+        });
+
+        // Accessibility Logic
+        function toggleSettings() {
+            const overlay = document.getElementById('settingsOverlay');
+            if (overlay) overlay.style.display = overlay.style.display === 'none' ? 'flex' : 'none';
+        }
+
+        function updateAccessibility() {
+            const fontSize = document.getElementById('fontSizeSlider').value;
+            const letterSpacing = document.getElementById('letterSpacingSlider').value;
+            const lineHeight = document.getElementById('lineHeightSlider').value;
+
+            document.getElementById('fontSizeVal').textContent = fontSize + 'px';
+            document.getElementById('letterSpacingVal').textContent = (letterSpacing / 100).toFixed(2) + 'em';
+            document.getElementById('lineHeightVal').textContent = (lineHeight / 10).toFixed(1);
+
+            document.documentElement.style.setProperty('--dyn-font-size', fontSize + 'px');
+            document.documentElement.style.setProperty('--dyn-letter-spacing', (letterSpacing / 100) + 'em');
+            document.documentElement.style.setProperty('--dyn-line-height', (lineHeight / 10));
+            addLog(`🔧 Accessibility updated: Font ${fontSize}px`);
+        }
+
+        function toggleDarkMode() {
+            const isChecked = document.getElementById('darkModeCheck').checked;
+            if (isChecked) {
+                document.body.classList.add('dark-mode');
+                addLog('🌙 Dark Mode Enabled.');
+            } else {
+                document.body.classList.remove('dark-mode');
+                addLog('☀️ Light Mode Enabled.');
+            }
+        }
+
+        // Initialize PDF Analysis
+        const pdfInput = document.getElementById('pdfInput');
+        if (pdfInput) {
+            pdfInput.addEventListener('change', async (e) => {
+                const file = e.target.files[0];
+                if (!file) return;
+                const formData = new FormData();
+                formData.append('file', file);
+                const status = document.getElementById('uploadStatus');
+                const output = document.getElementById('insightContent');
+                if(status) status.textContent = '⏳ Analyzing PDF...';
+                try {
+                    const response = await fetch('/api/analyze-pdf', { method: 'POST', body: formData });
+                    const data = await response.json();
+                    if (data.success) {
+                        status.textContent = '✅ Analysis Complete!';
+                        
+                        // 1. Generate Key Words HTML
+                        let keysHtml = data.analysis.key_words.map(k => 
+                            `<span class="tag tag-blue" style="margin-right: 5px; margin-bottom: 5px; display: inline-block;">#${k}</span>`
+                        ).join('');
+
+                        output.style.display = 'block';
+                        output.innerHTML = `
+                            <div style="display: flex; flex-direction: column; gap: 15px;">
+                                <div style="background: white; padding: 16px; border-radius: 12px; border: 1px solid #e2e8f0; box-shadow: var(--shadow-sm);">
+                                    <strong style="color: #1e3a8a; display: block; margin-bottom: 8px;">📝 Document Summary</strong>
+                                    <p style="font-size: 0.9em; line-height: 1.5; color: #475569;">${data.analysis.summary}</p>
+                                </div>
+                                
+                                <div style="background: white; padding: 16px; border-radius: 12px; border: 1px solid #e2e8f0; box-shadow: var(--shadow-sm);">
+                                    <strong style="color: #1e3a8a; display: block; margin-bottom: 8px;">🔑 Key Words</strong>
+                                    <div style="display: flex; flex-wrap: wrap;">${keysHtml}</div>
+                                </div>
+
+                                <div style="background: #f0f9ff; padding: 16px; border-radius: 12px; border: 1px solid #bae6fd; border-left: 5px solid #0ea5e9;">
+                                    <strong style="color: #0369a1; display: block; margin-bottom: 8px;">✨ Simplified Explanation</strong>
+                                    <p style="font-size: 0.95em; line-height: 1.6; color: #0c4a6e; font-weight: 500;">${data.analysis.simplified}</p>
+                                </div>
+
+                                <button onclick="triggerReward(50, 'Learning Master ✨', 'You analyzed a new document! Knowledge is power.')" 
+                                        style="background: #10b981; color: white; border: none; padding: 12px; border-radius: 8px; font-weight: 700; cursor: pointer; transition: 0.2s;"
+                                        onmouseover="this.style.background='#059669'" onmouseout="this.style.background='#10b981'">
+                                    ✅ Finalize Results & Earn 50 Pts
+                                </button>
+                            </div>
+                        `;
+                    } else {
+                        status.textContent = '❌ Error';
+                    }
+                } catch (err) {
+                    status.textContent = '❌ Connection Error';
+                }
+            });
+        }
+
+        // Initialize additions on load
+        window.addEventListener('load', () => {
+            if (typeof initAI3DScene === 'function') initAI3DScene();
+            loadProfile();
+            if (typeof generateInsightChart === 'function') generateInsightChart();
+            updatePoints(0); // Sync initial points
+        });
+    </script>
+
+</body>
+
+</html>

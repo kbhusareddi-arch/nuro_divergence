@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NeuroBot — Neurodiversity AI Assistant</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+<!-- OpenDyslexic Font -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/open-dyslexic@1.1.0/open-dyslexic.css">
+<style>
+  :root {
+    --blue: #4f46e5;
+    --green: #10b981;
+    --orange: #f59e0b;
+    --pink: #ec4899;
+    --bg: #f0f4ff;
+    --card: #ffffff;
+  }
+  body {
+    font-family: 'Outfit', sans-serif;
+    background: var(--bg);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    transition: all 0.3s ease;
+  }
+
+  /* ── DYSLEXIA MODE OVERRIDES ── */
+  body.dyslexia-mode {
+    font-family: 'OpenDyslexic', sans-serif !important;
+    background: #fdfdfd; /* Off-white for less glare */
+    letter-spacing: 0.1em;
+    word-spacing: 0.25em;
+    line-height: 1.8;
+  }
+
+  body.dyslexia-mode .bubble {
+    font-family: 'OpenDyslexic', sans-serif !important;
+    font-size: 1.1em;
+    padding: 20px;
+    border-width: 3px;
+    line-height: 1.6;
+  }
+
+  body.dyslexia-mode .topbar {
+    background: #0d9488; /* Teal for better contrast/calmness */
+  }
+
+  /* ── READING RULER ── */
+  #readingRuler {
+    position: fixed;
+    height: 40px;
+    width: 100%;
+    background: rgba(255, 255, 0, 0.2);
+    border-top: 2px solid rgba(255, 255, 0, 0.5);
+    border-bottom: 2px solid rgba(255, 255, 0, 0.5);
+    pointer-events: none;
+    z-index: 9999;
+    display: none;
+    top: 50%;
+  }
+  body.dyslexia-mode #readingRuler {
+    display: block;
+  }
+
+  /* ── TOP BAR ── */
+  .topbar {
+    background: var(--blue);
+    color: white;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .topbar-icon { font-size: 2em; }
+  .topbar-title { font-size: 1.3em; font-weight: 800; }
+  .topbar-sub   { font-size: 0.85em; opacity: .8; }
+  .back-btn {
+    margin-left: auto;
+    background: rgba(255,255,255,.2);
+    border: none;
+    color: white;
+    padding: 8px 16px;
+    border-radius: 20px;
+    font-family: inherit;
+    font-weight: 600;
+    cursor: pointer;
+    text-decoration: none;
+    font-size: 0.9em;
+  }
+
+  /* ── QUICK TOPIC CHIPS ── */
+  .topics {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 16px 20px 0;
+    justify-content: center;
+  }
+  .chip {
+    background: white;
+    border: 2px solid #e0e7ff;
+    border-radius: 30px;
+    padding: 8px 16px;
+    font-size: 0.85em;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all .2s;
+    color: var(--blue);
+  }
+  .chip:hover { background: var(--blue); color: white; border-color: var(--blue); transform: scale(1.05); }
+
+  /* ── CHAT AREA ── */
+  .chat-wrapper {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    max-width: 760px;
+    width: 100%;
+    margin: 0 auto;
+    padding: 16px 16px 0;
+    gap: 12px;
+  }
+
+  #chatMessages {
+    flex: 1;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    min-height: 320px;
+    max-height: 52vh;
+    padding: 4px 2px;
+  }
+
+  /* ── MESSAGES ── */
+  .msg { display: flex; gap: 10px; align-items: flex-start; }
+  .msg.user { flex-direction: row-reverse; }
+
+  .avatar {
+    width: 38px; height: 38px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.3em;
+    flex-shrink: 0;
+  }
+  .bot-avatar  { background: #e0e7ff; }
+  .user-avatar { background: #fce7f3; }
+
+  .bubble {
+    max-width: 74%;
+    padding: 12px 16px;
+    border-radius: 18px;
+    font-size: 0.95em;
+    line-height: 1.6;
+  }
+  .bot-bubble {
+    background: white;
+    border: 1px solid #e0e7ff;
+    border-top-left-radius: 4px;
+    box-shadow: 0 2px 8px rgba(79,70,229,.07);
+  }
+  .user-bubble {
+    background: var(--blue);
+    color: white;
+    border-top-right-radius: 4px;
+  }
+
+  /* Rich bot response card */
+  .result-card {
+    background: #f8f7ff;
+    border-left: 4px solid var(--blue);
+    border-radius: 10px;
+    padding: 10px 14px;
+    margin-top: 8px;
+    font-size: 0.9em;
+  }
+  .result-card.green  { border-color: var(--green);  background: #f0fdf4; }
+  .result-card.orange { border-color: var(--orange); background: #fffbeb; }
+  .result-card.pink   { border-color: var(--pink);   background: #fdf2f8; }
+
+  .tip-row { display: flex; gap: 8px; align-items: flex-start; margin-top: 6px; }
+  .tip-icon { font-size: 1.2em; flex-shrink: 0; }
+  .tip-text { font-size: 0.88em; color: #374151; }
+
+  /* Progress bar inside bubble */
+  .prog-label { font-size: 0.8em; font-weight: 700; color: #6b7280; margin-bottom: 3px; }
+  .prog-bar { height: 10px; background: #e5e7eb; border-radius: 99px; overflow: hidden; margin-bottom: 8px; }
+  .prog-fill { height: 100%; border-radius: 99px; transition: width .6s ease; }
+
+  /* ── INPUT ROW ── */
+  .input-row {
+    display: flex;
+    gap: 10px;
+    padding: 14px 0 20px;
+  }
+  #userInput {
+    flex: 1;
+    border: 2px solid #e0e7ff;
+    border-radius: 30px;
+    padding: 12px 20px;
+    font-family: inherit;
+    font-size: 0.95em;
+    outline: none;
+    transition: border .2s;
+  }
+  #userInput:focus { border-color: var(--blue); }
+  .send-btn {
+    background: var(--blue);
+    color: white;
+    border: none;
+    border-radius: 30px;
+    padding: 12px 22px;
+    font-family: inherit;
+    font-weight: 700;
+    font-size: 1em;
+    cursor: pointer;
+    transition: transform .15s, background .2s;
+  }
+  .send-btn:hover { transform: scale(1.05); background: #3730a3; }
+
+  /* Typing indicator */
+  .typing { display: flex; gap: 5px; padding: 12px 16px; }
+  .dot { width: 8px; height: 8px; background: #a5b4fc; border-radius: 50%; animation: bounce 1s infinite; }
+  .dot:nth-child(2) { animation-delay: .15s; }
+  .dot:nth-child(3) { animation-delay: .30s; }
+  @keyframes bounce { 0%,60%,100%{ transform:translateY(0) } 30%{ transform:translateY(-8px) } }
+</style>
+</head>
+<body>
+
+<div id="readingRuler"></div>
+
+<div class="topbar">
+  <a id="backBtn" href="/dashboard?profile=adhd" class="back-btn" title="Back to Dashboard">← Back</a>
+  <div class="topbar-icon">🤖</div>
+  <div>
+    <div class="topbar-title" id="mainTitle">NeuroBot — Assistant</div>
+    <div class="topbar-sub" id="subTitle">Your intelligent neurodiverse companion</div>
+  </div>
+</div>
+
+<!-- QUICK TOPIC CHIPS -->
+<div class="topics" id="chips">
+  <div class="chip" onclick="askChip('Simplify this text: ')">🔹 Text Simplifier</div>
+  <div class="chip" onclick="askChip('What is ADHD?')">🧠 What is ADHD?</div>
+  <div class="chip" onclick="askChip('How do I focus better?')">🎯 Focus Tips?</div>
+  <div class="chip" onclick="askChip('How does micro-learning work?')">⏱️ Micro Learning</div>
+  <div class="chip" onclick="askChip('How to remember things better?')">📖 Memory Tips</div>
+</div>
+
+<!-- CHAT AREA -->
+<div class="chat-wrapper">
+  <div id="chatMessages"></div>
+  <div class="input-row">
+    <input id="userInput" type="text" placeholder="Ask me anything..." onkeydown="if(event.key==='Enter')sendMsg()">
+    <button class="send-btn" onclick="sendMsg()">Send 🚀</button>
+  </div>
+</div>
+
+<script>
+const urlParams = new URLSearchParams(window.location.search);
+const profile = urlParams.get('profile') || 'adhd';
+
+const KB = [
+  {
+    id: 'adhd_basic',
+    keys: ['what is adhd','adhd mean','adhd definition','define adhd','adhd disorder','tell me about adhd'],
+    emoji: '🧠',
+    title: 'ADHD in a Nutshell',
+    bullets: [
+      '⚡ <b>Hyperactive:</b> Hard to sit still, always moving',
+      '😶 <b>Inattentive:</b> Easily distracted, daydreams a lot',
+      '🎯 <b>Combined:</b> Both together — most common type!',
+      '💡 Not laziness — it\'s <b>brain wiring!</b>'
+    ],
+    color: 'green',
+    tip: '💡 Famous ADHDers: Einstein, Picasso, Simone Biles!'
+  },
+  {
+    id: 'focus',
+    keys: ['focus better','how to focus','improve focus','concentration','cant focus','losing focus','stay focused','i cant focus','help me focus'],
+    emoji: '🎯',
+    title: '5 Quick Focus Tricks',
+    bullets: [
+      '⏱️ <b>2-Min Rule:</b> If it\'s quick, do it NOW',
+      '🎵 <b>Lo-fi Music:</b> Blocks out distractions',
+      '📵 <b>Phone Away:</b> Out of sight = out of mind',
+      '⌚ <b>Micro Sessions:</b> 5 min study, 2 min break',
+      '🥤 <b>Water:</b> Hydrated brain = focused brain'
+    ],
+    color: 'green',
+    tip: '💪 Try the 2m Burst button on dashboard!'
+  },
+  {
+    id: 'hello',
+    keys: ['hello','hi','hey','start','help','what can you do','who are you','what are you'],
+    emoji: '👋',
+    title: 'Hi! I\'m NeuroBot!',
+    bullets: [
+      '🧠 I explain complex things simply',
+      '🎯 I give focus & study tips',
+      '😓 I help when overwhelmed',
+      '📚 I give school survival tips'
+    ],
+    color: 'blue',
+    tip: '🚀 Type your question below!'
+  }
+];
+
+function extractTopics(text) {
+  const ltext = text.toLowerCase();
+  const matched = [];
+  for (const entry of KB) {
+    if (entry.keys.some(k => ltext.includes(k))) matched.push(entry);
+  }
+  return matched;
+}
+
+function buildResponse(entry) {
+  const colorClass = entry.color === 'blue' ? '' : entry.color;
+  const displayLines = entry.bullets.slice(0, 3).join('<br> ');
+  return `
+    <b>🔹 Simplified Explanation:</b>
+    <div class="result-card ${colorClass}">
+      ${displayLines}
+    </div>
+    <div style="height:10px"></div>
+    <b>🔹 Emoji Summary:</b>
+    <div class="result-card orange">
+      ${entry.emoji} ${entry.title} simplified! ✨<br>
+      Keep it short = Better focus 📈
+    </div>
+  `;
+}
+
+function buildSimplifiedResponse(text) {
+  return `
+    <b>🔹 Simplified Explanation:</b>
+    <div class="result-card green">
+      I'll help you make this easier to understand. Just ask me anything! 🧠
+    </div>
+    <div style="height:10px"></div>
+    <b>🔹 Emoji Summary:</b>
+    <div class="result-card blue">
+      📝 + ✂️ → 🔹 Easy Mode! <br>
+      Less words = More power ⚡
+    </div>
+  `;
+}
+
+function buildSmartFallback() {
+  return `<div class="result-card orange">
+    <div class="tip-row"><span class="tip-icon">💡</span><span class="tip-text">Try asking: <b>"How do I focus better?"</b></span></div>
+    <div class="tip-row"><span class="tip-icon">💡</span><span class="tip-text">Or click any topic chip!</span></div>
+  </div>`;
+}
+
+function getAnswer(q) {
+  const lq = q.toLowerCase().trim();
+  const topics = extractTopics(lq);
+  if (topics.length > 0) return buildResponse(topics[0]);
+  if (lq.includes('simplify')) return buildSimplifiedResponse(q);
+  return buildSmartFallback();
+}
+
+function appendMsg(html, who) {
+  const div = document.getElementById('chatMessages');
+  const row = document.createElement('div');
+  row.className = 'msg ' + who;
+  const av = document.createElement('div');
+  av.className = 'avatar ' + (who === 'bot' ? 'bot-avatar' : 'user-avatar');
+  av.textContent = who === 'bot' ? '🤖' : '🧑';
+  const b = document.createElement('div');
+  b.className = 'bubble ' + (who === 'bot' ? 'bot-bubble' : 'user-bubble');
+  b.innerHTML = html;
+  row.appendChild(av);
+  row.appendChild(b);
+  div.appendChild(row);
+  div.scrollTop = div.scrollHeight;
+}
+
+function showTyping() {
+  const div = document.getElementById('chatMessages');
+  const row = document.createElement('div');
+  row.className = 'msg bot'; row.id = 'typingRow';
+  row.innerHTML = '<div class="avatar bot-avatar">🤖</div><div class="bubble bot-bubble"><div class="typing"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div></div>';
+  div.appendChild(row);
+  div.scrollTop = div.scrollHeight;
+}
+
+function removeTyping() {
+  const t = document.getElementById('typingRow');
+  if (t) t.remove();
+}
+
+function sendMsg() {
+  const inp = document.getElementById('userInput');
+  const q = inp.value.trim();
+  if (!q) return;
+  inp.value = '';
+  appendMsg(q, 'user');
+  showTyping();
+  
+  fetch('/api/chat', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ message: q, profile: profile })
+  })
+  .then(res => res.json())
+  .then(data => {
+    removeTyping();
+    appendMsg(data.reply || getAnswer(q), 'bot');
+  })
+  .catch(() => {
+    removeTyping();
+    appendMsg(getAnswer(q), 'bot');
+  });
+}
+
+function askChip(q) {
+  document.getElementById('userInput').value = q;
+  sendMsg();
+}
+
+// ── INITIALIZATION ──
+if (profile === 'dyslexia') {
+  document.body.classList.add('dyslexia-mode');
+  document.getElementById('mainTitle').textContent = 'NeuroBot — Dyslexia Assistant';
+  document.getElementById('backBtn').href = '/dashboard?profile=dyslexia';
+  document.getElementById('chips').innerHTML = `
+    <div class="chip" onclick="askChip('Simplify this text: ')">📖 Text Simplifier</div>
+    <div class="chip" onclick="askChip('Tips for easier reading?')">👀 Reading Tips</div>
+    <div class="chip" onclick="askChip('How to spell better?')">✍️ Spelling Help</div>
+    <div class="chip" onclick="askChip('What is Dyslexia?')">🧠 About Dyslexia</div>
+  `;
+  document.addEventListener('mousemove', (e) => {
+    const ruler = document.getElementById('readingRuler');
+    if (ruler) ruler.style.top = (e.clientY - 20) + 'px';
+  });
+} else {
+    document.getElementById('mainTitle').textContent = 'NeuroBot — ADHD Assistant';
+}
+
+window.onload = () => {
+  const welcome = profile === 'dyslexia' ? 
+    "Hi! I am your Dyslexia Assistant. I can help you read and write clearly. How can I help today? 📖" :
+    "Hi there! I'm NeuroBot. I can help you stay focused and simplify hard topics. What's on your mind? 🤖";
+  setTimeout(() => appendMsg(welcome, 'bot'), 500);
+};
+
+</script>
+</body>
+</html>
